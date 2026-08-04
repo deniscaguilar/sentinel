@@ -127,10 +127,7 @@ jobs:
 
       - run: uv sync --frozen --all-extras
       - run: uv run ruff check .
-      # src, não "." — [tool.mypy] packages=["edge_agent"] cobre só o código
-      # fonte (strict); tests/ não está nesse escopo (2 erros preexistentes
-      # fora do strict de src, checados apenas via pytest).
-      - run: uv run mypy src
+      - run: uv run mypy src tests
       - run: uv run pytest
 
   docker-build:

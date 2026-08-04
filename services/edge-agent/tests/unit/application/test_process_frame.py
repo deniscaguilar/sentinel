@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from typing import cast
 from uuid import UUID, uuid4
 
 from edge_agent.application.use_cases.process_frame import ProcessFrameUseCase
@@ -160,7 +161,7 @@ def test_loitering_event_emitted_after_threshold() -> None:
     loitering_events = [e for e in second if e.event_type == EventType.PERSON_LOITERING]
     assert len(loitering_events) == 1
     assert loitering_events[0].metadata["zone_id"] == "area_restrita_01"
-    assert loitering_events[0].metadata["duration_seconds"] >= 10.0
+    assert cast(float, loitering_events[0].metadata["duration_seconds"]) >= 10.0
 
 
 def test_abandoned_object_event_emitted_after_threshold() -> None:
@@ -183,7 +184,7 @@ def test_abandoned_object_event_emitted_after_threshold() -> None:
     abandoned_events = [e for e in events if e.event_type == EventType.OBJECT_ABANDONED]
     assert len(abandoned_events) == 1
     assert abandoned_events[0].metadata["object_class"] == "mochila"
-    assert abandoned_events[0].metadata["stationary_seconds"] >= 5.0
+    assert cast(float, abandoned_events[0].metadata["stationary_seconds"]) >= 5.0
 
 
 def test_person_count_event_does_not_trigger_clip_capture() -> None:

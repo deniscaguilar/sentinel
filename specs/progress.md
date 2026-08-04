@@ -1007,6 +1007,18 @@ divergência entre o que está documentado e o que foi de fato implementado.
   git antes desta sessão. .gitignore raiz criado cobrindo target/ (Java),
   .venv/__pycache__/caches (Python), .idea/, e **/keys/ (chaves RSA/cache de
   chave pública geradas em runtime — nunca devem ser commitadas).
+
+04/08/2026 edge-agent Corrigidos os 2 erros de tipo em
+  tests/unit/application/test_process_frame.py encontrados ao configurar o
+  mypy no CI (ver entrada anterior de infra/CI-CD) — DetectionEvent.metadata
+  é `dict[str, object]` (domain/detection.py), então indexar e comparar com
+  `>=` contra um float falha a checagem de tipo. Corrigido com
+  `typing.cast(float, ...)` nas duas asserções (duration_seconds,
+  stationary_seconds) — o valor real em runtime já era float, só faltava a
+  narrativa de tipo para o mypy. `.github/workflows/ci.yml` atualizado de
+  `mypy src` para `mypy src tests` (cobertura completa, não só o `[tool.mypy]
+  packages=["edge_agent"]` do pyproject.toml) agora que não há mais nada
+  bloqueando tests/ no strict mode.
 ```
 
 ## Bloqueios conhecidos
@@ -1020,12 +1032,6 @@ requerem hardware/ambiente AWS real):
   role de OIDC e as variáveis de repositório/environment listadas no cabeçalho do
   arquivo. Nenhum desses recursos foi provisionado nesta sessão (fora de escopo —
   sessão focou em Dockerfile/compose/CI).
-- edge-agent: 2 erros de tipo em tests/unit/application/test_process_frame.py,
-  fora do escopo de `[tool.mypy] packages=["edge_agent"]` (só cobre src/) —
-  encontrados ao configurar o CI (`mypy src` usado em vez de `mypy .` para não
-  falhar o pipeline por causa deles). Pré-existentes, não introduzidos nesta
-  sessão; corrigir os tipos do teste ou decidir incluir tests/ no escopo do mypy
-  numa sessão futura do edge-agent.
 - Validação em hardware físico do edge-agent (câmera RTSP, broker MQTT, Jetson).
 - device-fleet-service: a integração real com a AWS IoT Device Management/Data Plane
   (RF01/RF04) não foi exercitada em teste automatizado — LocalStack community não
