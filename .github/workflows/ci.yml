@@ -1,0 +1,157 @@
+name: CI
+
+# Build + test de todos os serviços do monorepo. Não faz deploy (ver
+# deploy.yml, ainda desabilitado até a infraestrutura AWS existir).
+# Usa path-filtering (dorny/paths-filter) para só compilar/testar/buildar os
+# serviços que mudaram em cada push/PR — evita gastar minutos de Actions
+# recompilando os 9 serviços Java a cada commit num monorepo.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      java_services: ${{ steps.compute.outputs.java_services }}
+      edge_agent: ${{ steps.filter-edge.outputs.edge-agent }}
+      docker_targets: ${{ steps.compute.outputs.docker_targets }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: filter-java
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            auth-service: 'services/auth-service/**'
+            camera-management-service: 'services/camera-management-service/**'
+            event-ingestion-service: 'services/event-ingestion-service/**'
+            media-service: 'services/media-service/**'
+            correlation-enrichment-service: 'services/correlation-enrichment-service/**'
+            alerting-service: 'services/alerting-service/**'
+            device-fleet-service: 'services/device-fleet-service/**'
+            analytics-api-service: 'services/analytics-api-service/**'
+            audit-compliance-service: 'services/audit-compliance-service/**'
+
+      - id: filter-edge
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            edge-agent: 'services/edge-agent/**'
+
+      # workflow_dispatch não tem um diff natural pra comparar (não é push
+      # nem pull_request) — nesse caso roda tudo, em vez de nada.
+      - id: compute
+        env:
+          JAVA_CHANGES: ${{ steps.filter-java.outputs.changes }}
+          EDGE_CHANGED: ${{ steps.filter-edge.outputs.edge-agent }}
+          ALL_JAVA: >-
+            ["auth-service","camera-management-service","event-ingestion-service",
+            "media-service","correlation-enrichment-service","alerting-service",
+            "device-fleet-service","analytics-api-service","audit-compliance-service"]
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            java_services="$ALL_JAVA"
+            edge_changed=true
+          else
+            java_services="$JAVA_CHANGES"
+            edge_changed="$EDGE_CHANGED"
+          fi
+
+          docker_targets=$(python3 -c "
+          import json
+          java = json.loads('''$java_services''')
+          edge_changed = '$edge_changed' == 'true'
+          targets = list(java) + (['edge-agent'] if edge_changed else [])
+          print(json.dumps(targets))
+          ")
+
+          echo "java_services=$java_services" >> "$GITHUB_OUTPUT"
+          echo "docker_targets=$docker_targets" >> "$GITHUB_OUTPUT"
+
+  test-java:
+    needs: changes
+    if: needs.changes.outputs.java_services != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.java_services) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: services/${{ matrix.service }}/pom.xml
+
+      # Testcontainers (Postgres/LocalStack) precisa do daemon Docker do
+      # próprio runner — já vem pronto nos runners ubuntu-latest hospedados
+      # pelo GitHub, sem setup adicional.
+      - name: mvn test
+        working-directory: services/${{ matrix.service }}
+        run: mvn -B test
+
+      - name: Publicar relatório de testes
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports-${{ matrix.service }}
+          path: services/${{ matrix.service }}/target/surefire-reports/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  test-edge-agent:
+    needs: changes
+    if: needs.changes.outputs.edge_agent == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/edge-agent
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v9
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/edge-agent/uv.lock
+
+      - run: uv sync --frozen --all-extras
+      - run: uv run ruff check .
+      # src, não "." — [tool.mypy] packages=["edge_agent"] cobre só o código
+      # fonte (strict); tests/ não está nesse escopo (2 erros preexistentes
+      # fora do strict de src, checados apenas via pytest).
+      - run: uv run mypy src
+      - run: uv run pytest
+
+  docker-build:
+    needs: changes
+    if: needs.changes.outputs.docker_targets != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.docker_targets) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Só valida que a imagem builda (regressão de Dockerfile) — não dá
+      # push. O push/deploy real fica em deploy.yml quando a infra existir.
+      - uses: docker/build-push-action@v7
+        with:
+          context: services/${{ matrix.service }}
+          push: false
+          tags: sentinel/${{ matrix.service }}:ci
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}

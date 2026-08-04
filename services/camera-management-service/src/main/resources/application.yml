@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: camera-management-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sentinel
+    username: sentinel
+    password: sentinel_local_dev
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    schemas: camera_mgmt
+    default-schema: camera_mgmt
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+sentinel:
+  security:
+    jwt:
+      public-key-url: http://localhost:8081/api/v1/auth/public-key
+      public-key-path: ./keys/auth-public.pem
+      fetch-retry-attempts: 5
+      fetch-retry-backoff: 2s

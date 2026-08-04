@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: alerting-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sentinel
+    username: sentinel
+    password: sentinel_local_dev
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    schemas: alerting
+    default-schema: alerting
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+sentinel:
+  security:
+    jwt:
+      public-key-url: http://localhost:8081/api/v1/auth/public-key
+      public-key-path: ./keys/auth-public.pem
+      fetch-retry-attempts: 5
+      fetch-retry-backoff: 2s
+  messaging:
+    sqs:
+      region: us-east-1
+      endpoint-override:
+      access-key-id:
+      secret-access-key:
+      inbound-queue-url: http://localhost:4566/000000000000/alerting-inbound
+      dead-letter-queue-url: http://localhost:4566/000000000000/alerting-dead-letter
+      poll-wait-time-seconds: 20
+      poll-max-messages: 10
+    sns:
+      region: us-east-1
+      endpoint-override:
+      access-key-id:
+      secret-access-key:
+      topic-name-prefix: sentinel-alert-email-
+  alerting:
+    retry:
+      max-attempts: 3
+      initial-backoff: 500ms

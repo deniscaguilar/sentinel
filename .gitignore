@@ -1,0 +1,28 @@
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# macOS
+.DS_Store
+
+# Java / Maven (todos os serviços em services/*)
+target/
+*.class
+
+# Python / uv (edge-agent) — reforça o .gitignore local do serviço
+services/edge-agent/.venv/
+services/edge-agent/.pytest_cache/
+services/edge-agent/.mypy_cache/
+services/edge-agent/.ruff_cache/
+__pycache__/
+*.pyc
+
+# Chaves geradas em runtime (RSA do auth-service, cache local de chave pública
+# dos demais serviços) — nunca commitar material de chave
+**/keys/
+
+# Segredos locais
+.env
+.env.*
+!.env.example

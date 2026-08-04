@@ -1,0 +1,95 @@
+name: Deploy (ECS Fargate)
+
+# ESQUELETO — NÃO ativar em push automático ainda. A infraestrutura AWS
+# (cluster ECS, serviços, repositórios ECR, role de OIDC) não existe neste
+# piloto ainda; este workflow só builda quando disparado manualmente
+# (workflow_dispatch) e vai falhar até os itens abaixo serem provisionados e
+# as variáveis/secrets do repositório configuradas.
+#
+# Pré-requisitos antes do primeiro run real:
+#
+# 1. IAM OIDC provider para token.actions.githubusercontent.com na conta AWS
+#    (um por conta, não por repo) — ver
+#    https://docs.github.com/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services
+# 2. Uma IAM Role assumível por esse provider, com trust policy restrita a
+#    este repositório (ex.: `repo:<org>/sentinel:environment:production`) e
+#    permissões de ecr:* (push) e ecs:UpdateService/DescribeServices no
+#    cluster do piloto — sem chaves de longa duração.
+# 3. Um repositório ECR por serviço Java (ex.: `sentinel/auth-service`).
+# 4. Um cluster ECS Fargate com um serviço por microsserviço já criado
+#    (task definition inicial pode ser manual/console) — este workflow
+#    assume que o serviço/task definition já existem e só atualiza a imagem.
+# 5. Configurar em Settings > Environments > production (ou Settings >
+#    Secrets and variables > Actions, se não usar Environments):
+#      vars.AWS_REGION            ex.: us-east-1
+#      vars.AWS_DEPLOY_ROLE_ARN   arn:aws:iam::<conta>:role/sentinel-gha-deploy
+#      vars.ECR_REGISTRY          <conta>.dkr.ecr.<region>.amazonaws.com
+#      vars.ECS_CLUSTER_NAME      nome do cluster do piloto
+#
+# O edge-agent não entra aqui — roda no gateway físico, não em ECS (ver
+# docker-compose.yml e specs/01-edge-agent-spec.md).
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Serviço a implantar
+        required: true
+        type: choice
+        options:
+          - auth-service
+          - camera-management-service
+          - event-ingestion-service
+          - media-service
+          - correlation-enrichment-service
+          - alerting-service
+          - device-fleet-service
+          - analytics-api-service
+          - audit-compliance-service
+
+permissions:
+  contents: read
+  id-token: write # obrigatório para o OIDC do aws-actions/configure-aws-credentials
+
+concurrency:
+  group: deploy-${{ inputs.service }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr-login
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: services/${{ inputs.service }}
+          push: true
+          tags: |
+            ${{ vars.ECR_REGISTRY }}/sentinel/${{ inputs.service }}:${{ github.sha }}
+            ${{ vars.ECR_REGISTRY }}/sentinel/${{ inputs.service }}:latest
+          cache-from: type=gha,scope=${{ inputs.service }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.service }}
+
+      # Assume que o ECS service já existe e sua task definition já aponta
+      # para a tag ":latest" do ECR — força um novo deployment para puxar a
+      # imagem recém publicada. Não versiona task definition como código
+      # nesta fase (piloto, 1 task por serviço, sem blue/green) — revisitar
+      # se/quando a expansão pedir rollout controlado por task-def.
+      - name: Forçar novo deployment no ECS
+        run: |
+          aws ecs update-service \
+            --cluster "${{ vars.ECS_CLUSTER_NAME }}" \
+            --service "${{ inputs.service }}" \
+            --force-new-deployment

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinel.internal/schemas/metadata/person.count.json",
+  "description": "Placeholder — shape de metadata para event_type=person.count ainda não definido em specs/01-edge-agent-spec.md; aceita qualquer objeto até o edge-agent ser implementado e o contrato de metadata ser detalhado (ver Log de decisões em specs/progress.md).",
+  "type": "object"
+}

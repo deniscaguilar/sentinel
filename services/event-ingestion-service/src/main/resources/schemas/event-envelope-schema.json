@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentinel.internal/schemas/event-envelope-schema.json",
+  "title": "Envelope padrão de evento (specs/00-overview.md)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "site_id",
+    "camera_id",
+    "gateway_id",
+    "detected_at",
+    "received_at",
+    "confidence",
+    "metadata"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "object.abandoned",
+        "person.count",
+        "person.loitering",
+        "restricted_area.breach",
+        "device_usage.detected",
+        "queue.detected"
+      ]
+    },
+    "site_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "camera_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "gateway_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "detected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "media_ref": {
+      "type": ["string", "null"]
+    }
+  }
+}

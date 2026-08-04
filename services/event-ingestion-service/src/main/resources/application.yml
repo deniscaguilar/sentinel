@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: event-ingestion-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sentinel
+    username: sentinel
+    password: sentinel_local_dev
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    schemas: event_ingestion
+    default-schema: event_ingestion
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+sentinel:
+  security:
+    jwt:
+      public-key-url: http://localhost:8081/api/v1/auth/public-key
+      public-key-path: ./keys/auth-public.pem
+      fetch-retry-attempts: 5
+      fetch-retry-backoff: 2s
+  integration:
+    camera-management:
+      base-url: http://localhost:8082
+      cache-ttl: 60s
+      connect-timeout: 2s
+      read-timeout: 2s
+  messaging:
+    sqs:
+      region: us-east-1
+      endpoint-override:
+      access-key-id:
+      secret-access-key:
+      inbound-queue-url: http://localhost:4566/000000000000/event-ingestion-inbound
+      internal-queue-url: http://localhost:4566/000000000000/correlation-enrichment-inbound
+      dead-letter-queue-url: http://localhost:4566/000000000000/event-ingestion-dead-letter
+      poll-wait-time-seconds: 20
+      poll-max-messages: 10

@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sentinel
+    username: sentinel
+    password: sentinel_local_dev
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    schemas: auth
+    default-schema: auth
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+sentinel:
+  auth:
+    jwt:
+      private-key-path: ./keys/auth-private.pem
+      public-key-path: ./keys/auth-public.pem
+      access-token-ttl: 15m
+      refresh-token-ttl: 7d
+    login-rate-limit:
+      max-attempts: 5
+      window: 1m

@@ -1,0 +1,241 @@
+# Sentinel — orquestração local para desenvolvimento
+#
+# Sobe todos os serviços Java + Postgres + LocalStack (SQS/SNS/S3, que é o que
+# a Community suporta — IoT e Athena não, ver localstack/init-aws.sh e
+# specs/progress.md). O edge-agent NÃO sobe aqui: ele roda fisicamente no
+# gateway (câmera RTSP + GPU Jetson), ver services/edge-agent/README.md para
+# simulação manual.
+#
+# Uso:
+#   docker compose up --build
+#   docker compose up -d postgres localstack auth-service   # subir por partes
+#
+# Credenciais AWS abaixo (test/test) são as credenciais fake padrão do
+# LocalStack — nunca usar em ambiente real.
+
+x-postgres-env: &postgres-env
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sentinel
+  SPRING_DATASOURCE_USERNAME: sentinel
+  SPRING_DATASOURCE_PASSWORD: sentinel_local_dev
+
+x-jwt-env: &jwt-env
+  SENTINEL_SECURITY_JWT_PUBLIC_KEY_URL: http://auth-service:8080/api/v1/auth/public-key
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: sentinel
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: sentinel_local_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - sentinel_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U sentinel" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  localstack:
+    # Pinned em "4" (não latest/2026.x): a partir de 2026.3.0 a LocalStack
+    # unificou as imagens Community/Pro e passou a exigir LOCALSTACK_AUTH_TOKEN
+    # mesmo para SQS/SNS/S3 — mesma tag major já usada nos testes de aceitação
+    # (Testcontainers) dos serviços Java, ver specs/progress.md.
+    image: localstack/localstack:4
+    environment:
+      SERVICES: sqs,sns,s3
+      DEFAULT_REGION: us-east-1
+    ports:
+      - "4566:4566"
+    volumes:
+      - ./localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+      - sentinel_localstack:/var/lib/localstack
+    healthcheck:
+      test: [ "CMD", "curl", "-sf", "http://localhost:4566/_localstack/health" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  auth-service:
+    build: ./services/auth-service
+    ports: [ "8081:8080" ]
+    environment:
+      <<: *postgres-env
+      SENTINEL_AUTH_JWT_PRIVATE_KEY_PATH: /app/keys/auth-private.pem
+      SENTINEL_AUTH_JWT_PUBLIC_KEY_PATH: /app/keys/auth-public.pem
+    volumes:
+      - sentinel_auth_keys:/app/keys
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  camera-management-service:
+    build: ./services/camera-management-service
+    ports: [ "8082:8080" ]
+    environment:
+      <<: [ *postgres-env, *jwt-env ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+
+  event-ingestion-service:
+    build: ./services/event-ingestion-service
+    ports: [ "8083:8080" ]
+    environment:
+      <<: [ *postgres-env, *jwt-env ]
+      SENTINEL_INTEGRATION_CAMERA_MANAGEMENT_BASE_URL: http://camera-management-service:8080
+      SENTINEL_MESSAGING_SQS_REGION: us-east-1
+      SENTINEL_MESSAGING_SQS_ENDPOINT_OVERRIDE: http://localstack:4566
+      SENTINEL_MESSAGING_SQS_ACCESS_KEY_ID: test
+      SENTINEL_MESSAGING_SQS_SECRET_ACCESS_KEY: test
+      SENTINEL_MESSAGING_SQS_INBOUND_QUEUE_URL: http://localstack:4566/000000000000/event-ingestion-inbound
+      SENTINEL_MESSAGING_SQS_INTERNAL_QUEUE_URL: http://localstack:4566/000000000000/correlation-enrichment-inbound
+      SENTINEL_MESSAGING_SQS_DEAD_LETTER_QUEUE_URL: http://localstack:4566/000000000000/event-ingestion-dead-letter
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+      camera-management-service:
+        condition: service_started
+
+  media-service:
+    build: ./services/media-service
+    ports: [ "8084:8080" ]
+    environment:
+      <<: [ *postgres-env, *jwt-env ]
+      SENTINEL_STORAGE_S3_BUCKET: sentinel-media-piloto
+      SENTINEL_STORAGE_S3_REGION: us-east-1
+      SENTINEL_STORAGE_S3_ENDPOINT_OVERRIDE: http://localstack:4566
+      SENTINEL_STORAGE_S3_ACCESS_KEY_ID: test
+      SENTINEL_STORAGE_S3_SECRET_ACCESS_KEY: test
+      SENTINEL_STORAGE_S3_PATH_STYLE_ACCESS_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+
+  correlation-enrichment-service:
+    build: ./services/correlation-enrichment-service
+    ports: [ "8085:8080" ]
+    environment:
+      <<: [ *postgres-env, *jwt-env ]
+      SENTINEL_MESSAGING_SQS_REGION: us-east-1
+      SENTINEL_MESSAGING_SQS_ENDPOINT_OVERRIDE: http://localstack:4566
+      SENTINEL_MESSAGING_SQS_ACCESS_KEY_ID: test
+      SENTINEL_MESSAGING_SQS_SECRET_ACCESS_KEY: test
+      SENTINEL_MESSAGING_SQS_INBOUND_QUEUE_URL: http://localstack:4566/000000000000/correlation-enrichment-inbound
+      SENTINEL_MESSAGING_SQS_OUTBOUND_QUEUE_URL: http://localstack:4566/000000000000/alerting-inbound
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+
+  alerting-service:
+    build: ./services/alerting-service
+    ports: [ "8086:8080" ]
+    environment:
+      <<: [ *postgres-env, *jwt-env ]
+      SENTINEL_MESSAGING_SQS_REGION: us-east-1
+      SENTINEL_MESSAGING_SQS_ENDPOINT_OVERRIDE: http://localstack:4566
+      SENTINEL_MESSAGING_SQS_ACCESS_KEY_ID: test
+      SENTINEL_MESSAGING_SQS_SECRET_ACCESS_KEY: test
+      SENTINEL_MESSAGING_SQS_INBOUND_QUEUE_URL: http://localstack:4566/000000000000/alerting-inbound
+      SENTINEL_MESSAGING_SQS_DEAD_LETTER_QUEUE_URL: http://localstack:4566/000000000000/alerting-dead-letter
+      SENTINEL_MESSAGING_SNS_REGION: us-east-1
+      SENTINEL_MESSAGING_SNS_ENDPOINT_OVERRIDE: http://localstack:4566
+      SENTINEL_MESSAGING_SNS_ACCESS_KEY_ID: test
+      SENTINEL_MESSAGING_SNS_SECRET_ACCESS_KEY: test
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+
+  device-fleet-service:
+    build: ./services/device-fleet-service
+    ports: [ "8087:8080" ]
+    environment:
+      <<: [ *postgres-env, *jwt-env ]
+      SENTINEL_INTEGRATION_CAMERA_MANAGEMENT_BASE_URL: http://camera-management-service:8080
+      SENTINEL_MESSAGING_SQS_REGION: us-east-1
+      SENTINEL_MESSAGING_SQS_ENDPOINT_OVERRIDE: http://localstack:4566
+      SENTINEL_MESSAGING_SQS_ACCESS_KEY_ID: test
+      SENTINEL_MESSAGING_SQS_SECRET_ACCESS_KEY: test
+      SENTINEL_MESSAGING_SQS_TELEMETRY_INBOUND_QUEUE_URL: http://localstack:4566/000000000000/device-fleet-telemetry-inbound
+      SENTINEL_MESSAGING_SQS_ROLLOUT_ACK_INBOUND_QUEUE_URL: http://localstack:4566/000000000000/device-fleet-rollout-ack-inbound
+      SENTINEL_MESSAGING_SQS_ALERTING_OUTBOUND_QUEUE_URL: http://localstack:4566/000000000000/alerting-inbound
+      # AWS IoT não é suportado pelo LocalStack Community (ver specs/progress.md)
+      # — fica apontado para o LocalStack só por consistência; provisionamento
+      # real (RF01) e publicação de comando (RF04) não funcionam neste compose.
+      SENTINEL_AWS_IOT_REGION: us-east-1
+      SENTINEL_AWS_IOT_ENDPOINT_OVERRIDE: http://localstack:4566
+      SENTINEL_AWS_IOT_ACCESS_KEY_ID: test
+      SENTINEL_AWS_IOT_SECRET_ACCESS_KEY: test
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+      camera-management-service:
+        condition: service_started
+
+  analytics-api-service:
+    build: ./services/analytics-api-service
+    ports: [ "8088:8080" ]
+    environment:
+      <<: *jwt-env
+      SENTINEL_INTEGRATION_CORRELATION_ENRICHMENT_BASE_URL: http://correlation-enrichment-service:8080
+      SENTINEL_INTEGRATION_ALERTING_BASE_URL: http://alerting-service:8080
+      SENTINEL_INTEGRATION_MEDIA_BASE_URL: http://media-service:8080
+      # Athena não é suportado pelo LocalStack Community (ver specs/progress.md)
+      # — RF05 (consulta histórica) não funciona neste compose.
+      SENTINEL_ANALYTICS_ATHENA_REGION: us-east-1
+      SENTINEL_ANALYTICS_ATHENA_ENDPOINT_OVERRIDE: http://localstack:4566
+      SENTINEL_ANALYTICS_ATHENA_ACCESS_KEY_ID: test
+      SENTINEL_ANALYTICS_ATHENA_SECRET_ACCESS_KEY: test
+    depends_on:
+      correlation-enrichment-service:
+        condition: service_started
+      alerting-service:
+        condition: service_started
+      media-service:
+        condition: service_started
+
+  audit-compliance-service:
+    build: ./services/audit-compliance-service
+    ports: [ "8089:8080" ]
+    environment:
+      <<: [ *postgres-env, *jwt-env ]
+      SENTINEL_MESSAGING_SQS_REGION: us-east-1
+      SENTINEL_MESSAGING_SQS_ENDPOINT_OVERRIDE: http://localstack:4566
+      SENTINEL_MESSAGING_SQS_ACCESS_KEY_ID: test
+      SENTINEL_MESSAGING_SQS_SECRET_ACCESS_KEY: test
+      SENTINEL_MESSAGING_SQS_INBOUND_QUEUE_URL: http://localstack:4566/000000000000/audit-inbound
+      SENTINEL_INTEGRATION_MEDIA_SERVICE_BASE_URL: http://media-service:8080
+      SENTINEL_INTEGRATION_EVENT_INGESTION_SERVICE_BASE_URL: http://event-ingestion-service:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+      media-service:
+        condition: service_started
+      event-ingestion-service:
+        condition: service_started
+
+  # edge-agent roda no gateway físico, não neste compose de desenvolvimento cloud.
+  # Para simular localmente, ver services/edge-agent/README.md — a imagem existe
+  # (services/edge-agent/Dockerfile) mas exige um config.yaml real (câmera RTSP,
+  # broker MQTT) montado em /etc/edge-agent/config.yaml, que este compose não provê.
+
+volumes:
+  sentinel_pgdata:
+  sentinel_localstack:
+  sentinel_auth_keys:
