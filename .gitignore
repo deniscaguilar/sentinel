@@ -2,6 +2,7 @@
 .idea/
 *.iml
 .vscode/
+.claude/
 
 # macOS
 .DS_Store
@@ -26,3 +27,11 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Material de teste E2E manual (specs/session-prompts.md não cobre isso —
+# ver e2e-test/README.md): certificados mTLS self-signed descartáveis e o
+# modelo YOLOX ONNX baixado (~35MB, binário, não é código do projeto)
+e2e-test/mqtt-certs/*.key
+e2e-test/mqtt-certs/*.crt
+e2e-test/mqtt-certs/*.srl
+services/edge-agent/models/

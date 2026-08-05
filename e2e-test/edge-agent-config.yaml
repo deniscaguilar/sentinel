@@ -1,0 +1,27 @@
+gateway_id: c281e737-b2ea-41ae-a257-f7c3ffc6fdff
+site_id: d5e06204-606f-496d-880b-619c6c65fc3d
+cameras:
+  - camera_id: a5bce5a6-b35c-494e-bf07-6800a240c31a
+    rtsp_url: /videos/video.mp4
+    zones:
+      - id: area_completa
+        polygon: [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
+mqtt:
+  broker: mosquitto
+  port: 8883
+  cert_path: /certs/client.crt
+  key_path: /certs/client.key
+  ca_path: /certs/ca.crt
+media_service:
+  url: http://media-service:8080
+  auth_token: "PLACEHOLDER_SUBSTITUIDO_ANTES_DE_SUBIR"
+model_path: /models/yolox_s.onnx
+thresholds:
+  loitering_seconds: 5.0
+  abandoned_object_seconds: 5.0
+  detection_confidence: 0.35
+  nms: 0.45
+storage:
+  clip_output_dir: /tmp/edge-agent/clips
+  event_queue_path: /tmp/edge-agent/queue/events.jsonl
+  upload_queue_path: /tmp/edge-agent/queue/uploads.jsonl

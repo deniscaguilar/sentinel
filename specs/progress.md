@@ -1019,13 +1019,113 @@ divergência entre o que está documentado e o que foi de fato implementado.
   `mypy src` para `mypy src tests` (cobertura completa, não só o `[tool.mypy]
   packages=["edge_agent"]` do pyproject.toml) agora que não há mais nada
   bloqueando tests/ no strict mode.
+
+04-05/08/2026 teste-e2e Teste manual de ponta a ponta: stack de nuvem
+  completa via docker-compose + edge-agent real (captura de vídeo local via
+  cv2.VideoCapture, modelo YOLOX-S ONNX oficial baixado da release do
+  Megvii-BaseDetection — primeira vez validado contra um modelo real, ver
+  specs/progress.md sessão original do edge-agent) + broker MQTT local
+  (mTLS, eclipse-mosquitto) + ponte MQTT→SQS de teste (simula a regra do IoT
+  Core). Relatório completo em TESTE-E2E.md (raiz do repo); material de
+  apoio reprodutível em e2e-test/. Resultado: 2005 eventos ingeridos (0
+  rejeitados), 10 incidentes correlacionados, 8 alertas SENT — pipeline
+  event-ingestion→correlation-enrichment→alerting validado de ponta a ponta
+  com dados reais pela primeira vez.
+
+04-05/08/2026 teste-e2e Achado (bug real, não corrigido): RF06 do edge-agent
+  (upload de evidência) está quebrado contra a implementação real do
+  media-service — S3MediaUploader envia {event_id, s3_key, size_bytes,
+  content_type} (snake_case) mas UploadUrlRequest/ConfirmUploadRequest do
+  media-service esperam {eventId, s3Key, sizeBytes, contentType} (camelCase,
+  nenhum serviço configura naming strategy snake_case no Jackson). Toda
+  tentativa de upload falha com 400. Reproduzido e confirmado nesta sessão
+  (log real do container + bucket S3 do LocalStack vazio após o teste). Ver
+  TESTE-E2E.md, achado 1, para detalhes e a correção sugerida (não aplicada).
+
+04-05/08/2026 teste-e2e Achado (bug real, não corrigido): RF08 do edge-agent
+  (telemetria de saúde) está quebrado contra RF02 do device-fleet-service —
+  MqttHealthReporter publica em gateways/{gateway_id}/health com payload
+  {gateway_id, reported_at, cpu_percent, gpu_percent, inference_fps,
+  cameras}, mas TelemetryEnvelopeParser espera o tópico
+  sites/{site_id}/gateways/{gateway_id}/telemetry com payload {gateway_id,
+  cpu_pct, gpu_pct, fps, cameras_connected, timestamp} — nem tópico nem
+  campos batem. Reproduzido nesta sessão (device-fleet-service loga
+  IllegalArgumentException "campo obrigatório ausente na telemetria:
+  timestamp" e a mensagem fica reprocessando indefinidamente na fila). Ver
+  TESTE-E2E.md, achado 2.
+
+04-05/08/2026 teste-e2e Achado (bug menor, não corrigido): GET
+  /api/v1/analytics/summary e /people-flow sem os query params obrigatórios
+  from/to retornam 403 (corpo vazio, headers de security do Spring) em vez
+  de 400 — a causa real (MissingServletRequestParameterException) é
+  resolvida corretamente pelo DefaultHandlerExceptionResolver, mas o status
+  que chega ao cliente é 403, provavelmente por como a Security Filter Chain
+  intercepta o forward interno pro /error. Confuso para quem consome a API
+  (parece erro de permissão). Ver TESTE-E2E.md, achado 4.
+
+04-05/08/2026 infra/CI-CD Bug de orquestração encontrado e corrigido:
+  docker-compose.yml (criado na sessão anterior) não tinha depends_on
+  explícito no auth-service para alerting-service/
+  correlation-enrichment-service/media-service/analytics-api-service — em um
+  `docker compose up` do zero isso é uma corrida (esses serviços podem subir
+  antes do auth-service responder, falhar a busca da chave pública uma
+  única vez, e ficar devolvendo 403 pra tudo indefinidamente, sem retry
+  periódico bem-sucedido). Reproduzido nesta sessão e corrigido adicionando
+  `auth-service: condition: service_healthy` explícito nos quatro serviços.
+
+05/08/2026 edge-agent Corrigido o achado 1 do TESTE-E2E.md: S3MediaUploader
+  enviava {event_id, s3_key, size_bytes, content_type} (snake_case) para o
+  media-service, que espera camelCase (eventId, s3Key, sizeBytes,
+  contentType) — todo upload de evidência falhava com 400. Ajustados os
+  nomes de campo no request e na leitura da resposta (uploadUrl/s3Key, já
+  eram camelCase). Teste de regressão novo:
+  tests/integration/storage/test_s3_media_uploader.py (mocka requests, sem
+  rede real). Revalidado ao vivo: bucket sentinel-media-piloto do LocalStack
+  recebeu arquivos reais após rodar o edge-agent de novo contra o mesmo
+  vídeo (9 uploads confirmados).
+
+05/08/2026 edge-agent Corrigido o achado 2 do TESTE-E2E.md: MqttHealthReporter
+  publicava em gateways/{gateway_id}/health com payload
+  {gateway_id, reported_at, cpu_percent, gpu_percent, inference_fps,
+  cameras} — não batia nem no tópico nem nos nomes de campo com o que
+  TelemetryEnvelopeParser (device-fleet-service) espera. Corrigido: agora
+  publica em sites/{site_id}/gateways/{gateway_id}/telemetry com
+  {gateway_id, cpu_pct, gpu_pct, fps, cameras_connected, timestamp}
+  (timestamp formatado terminando em "Z" — java.time.Instant.parse não
+  aceita o "+00:00" que datetime.isoformat() produz por padrão para UTC).
+  MqttHealthReporter passou a receber site_id no construtor; main.py
+  atualizado. Teste de regressão novo:
+  tests/integration/messaging/test_mqtt_health_reporter.py. Revalidado ao
+  vivo: device-fleet-service passou a processar a mensagem com sucesso até
+  a regra de negócio (antes: IllegalArgumentException de campo ausente;
+  depois: "Telemetria recebida de gateway não provisionado — descartada",
+  comportamento correto já que o gateway de teste nunca foi provisionado de
+  fato, limitação do LocalStack Community com IoT, já conhecida).
+
+05/08/2026 analytics-api-service Corrigido o achado 4 do TESTE-E2E.md:
+  GET /api/v1/analytics/summary e /people-flow sem os query params
+  obrigatórios from/to retornavam 403 em vez de 400 — o forward interno do
+  container para /error (usado pelo DefaultHandlerExceptionResolver ao
+  resolver MissingServletRequestParameterException) caía em
+  anyRequest().authenticated() da SecurityConfig e a Security Filter Chain
+  sobrescrevia o status correto por 403. Corrigido adicionando "/error" a
+  PUBLIC_ENDPOINTS. mvn test: 18/18 continuam passando (sem regressão).
+  Revalidado ao vivo: sem from/to agora retorna 400 com corpo
+  RFC-7807-like; com os parâmetros corretos continua 200; sem
+  Authorization continua corretamente 403 (não abriu a segurança).
 ```
 
 ## Bloqueios conhecidos
 
-Nenhum registrado ainda — os itens abaixo são próximos passos necessários antes do
-piloto físico, não bloqueios (nenhuma dependência externa impede que aconteçam, só
-requerem hardware/ambiente AWS real):
+Os três bugs encontrados no teste E2E de 04-05/08/2026 (RF06 do edge-agent
+quebrado contra media-service, RF08 do edge-agent quebrado contra
+device-fleet-service, analytics-api-service devolvendo 403 em vez de 400)
+foram corrigidos e revalidados em 05/08/2026 — ver Log de decisões acima e
+TESTE-E2E.md, seção "Correções aplicadas". Não são mais bloqueios.
+
+Os itens abaixo são próximos passos necessários antes do piloto físico, não
+bloqueios (nenhuma dependência externa impede que aconteçam, só requerem
+hardware/ambiente AWS real):
 
 - Deploy real em AWS: `.github/workflows/deploy.yml` existe como esqueleto mas não
   roda de fato — faltam o cluster/serviços ECS Fargate, os repositórios ECR, a IAM

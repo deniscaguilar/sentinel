@@ -1,0 +1,5 @@
+FROM python:3.11-slim
+WORKDIR /app
+RUN pip install --no-cache-dir paho-mqtt==2.1.0 boto3==1.43.63
+COPY mqtt_sqs_bridge.py .
+ENTRYPOINT ["python", "mqtt_sqs_bridge.py"]

@@ -23,7 +23,13 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
             "/actuator/health",
-            "/actuator/info"
+            "/actuator/info",
+            // Erros (ex.: parâmetro obrigatório ausente) são resolvidos pelo
+            // DefaultHandlerExceptionResolver e reencaminhados via forward
+            // interno do container para /error — sem isso aqui, esse forward
+            // cai em anyRequest().authenticated() e o status correto (400)
+            // vira 403 antes de chegar ao cliente (achado do TESTE-E2E.md).
+            "/error"
     };
 
     private static final String[] READ_ROLES = {"ADMIN", "OPERADOR", "VISUALIZADOR"};

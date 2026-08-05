@@ -1,5 +1,10 @@
 """Adapter MQTT — implementa HealthReporter publicando telemetria de saúde
-para o device-fleet-service (RF08), no tópico gateways/{gateway_id}/health.
+para o device-fleet-service (RF08), no tópico
+sites/{site_id}/gateways/{gateway_id}/telemetry — contrato definido pelo
+device-fleet-service (TelemetryEnvelopeParser, specs/progress.md): payload
+{gateway_id, cpu_pct, gpu_pct, fps, cameras_connected, timestamp}.
+`timestamp` precisa terminar em "Z" (java.time.Instant.parse não aceita o
+sufixo "+00:00" que datetime.isoformat() produz para UTC).
 
 Compartilha a mesma conexão MQTT usada por MqttEventPublisher (ver
 mqtt_client.connect) — um único gateway não precisa de duas sessões TLS
@@ -8,8 +13,8 @@ com o AWS IoT Core.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
 from typing import Any
+from uuid import UUID
 
 import paho.mqtt.client as mqtt
 
@@ -20,11 +25,12 @@ _QOS_AT_LEAST_ONCE = 1
 
 
 class MqttHealthReporter:
-    def __init__(self, client: mqtt.Client) -> None:
+    def __init__(self, client: mqtt.Client, site_id: UUID) -> None:
         self._client = client
+        self._site_id = site_id
 
     def report(self, status: HealthStatus) -> None:
-        topic = f"gateways/{status.gateway_id}/health"
+        topic = f"sites/{self._site_id}/gateways/{status.gateway_id}/telemetry"
         payload = _status_to_json(status)
         result = self._client.publish(topic, payload, qos=_QOS_AT_LEAST_ONCE)
         if result.rc != mqtt.MQTT_ERR_SUCCESS:
@@ -34,10 +40,13 @@ class MqttHealthReporter:
 
 
 def _status_to_json(status: HealthStatus) -> str:
-    payload: dict[str, Any] = asdict(status)
-    payload["gateway_id"] = str(status.gateway_id)
-    payload["reported_at"] = status.reported_at.isoformat()
-    payload["cameras"] = [
-        {**asdict(camera), "camera_id": str(camera.camera_id)} for camera in status.cameras
-    ]
+    cameras_connected = sum(1 for camera in status.cameras if camera.connected)
+    payload: dict[str, Any] = {
+        "gateway_id": str(status.gateway_id),
+        "cpu_pct": status.cpu_percent,
+        "gpu_pct": status.gpu_percent,
+        "fps": status.inference_fps,
+        "cameras_connected": cameras_connected,
+        "timestamp": status.reported_at.isoformat().replace("+00:00", "Z"),
+    }
     return json.dumps(payload)

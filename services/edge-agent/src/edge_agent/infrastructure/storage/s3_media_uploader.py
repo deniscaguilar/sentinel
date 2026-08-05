@@ -61,8 +61,11 @@ class S3MediaUploader:
         return s3_key
 
     def _request_upload_url(self, event_id: UUID) -> tuple[str, str]:
-        body = self._post("/api/v1/media/upload-url", {"event_id": str(event_id)})
-        return body["upload_url"], body["s3_key"]
+        # media-service espera os DTOs em camelCase (UploadUrlRequest/
+        # ConfirmUploadRequest) — nenhum serviço Java deste projeto configura
+        # naming strategy snake_case no Jackson (specs/progress.md).
+        body = self._post("/api/v1/media/upload-url", {"eventId": str(event_id)})
+        return body["uploadUrl"], body["s3Key"]
 
     def _confirm_upload(
         self, event_id: UUID, s3_key: str, size_bytes: int, content_type: str
@@ -70,10 +73,10 @@ class S3MediaUploader:
         self._post(
             "/api/v1/media/confirm",
             {
-                "event_id": str(event_id),
-                "s3_key": s3_key,
-                "size_bytes": size_bytes,
-                "content_type": content_type,
+                "eventId": str(event_id),
+                "s3Key": s3_key,
+                "sizeBytes": size_bytes,
+                "contentType": content_type,
             },
         )
 

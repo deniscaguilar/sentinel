@@ -80,7 +80,7 @@ services:
       postgres:
         condition: service_healthy
       auth-service:
-        condition: service_started
+        condition: service_healthy
 
   event-ingestion-service:
     build: ./services/event-ingestion-service
@@ -119,6 +119,8 @@ services:
         condition: service_healthy
       localstack:
         condition: service_healthy
+      auth-service:
+        condition: service_healthy
 
   correlation-enrichment-service:
     build: ./services/correlation-enrichment-service
@@ -135,6 +137,8 @@ services:
       postgres:
         condition: service_healthy
       localstack:
+        condition: service_healthy
+      auth-service:
         condition: service_healthy
 
   alerting-service:
@@ -156,6 +160,8 @@ services:
       postgres:
         condition: service_healthy
       localstack:
+        condition: service_healthy
+      auth-service:
         condition: service_healthy
 
   device-fleet-service:
@@ -183,6 +189,8 @@ services:
         condition: service_healthy
       localstack:
         condition: service_healthy
+      auth-service:
+        condition: service_healthy
       camera-management-service:
         condition: service_started
 
@@ -201,6 +209,8 @@ services:
       SENTINEL_ANALYTICS_ATHENA_ACCESS_KEY_ID: test
       SENTINEL_ANALYTICS_ATHENA_SECRET_ACCESS_KEY: test
     depends_on:
+      auth-service:
+        condition: service_healthy
       correlation-enrichment-service:
         condition: service_started
       alerting-service:
@@ -224,6 +234,8 @@ services:
       postgres:
         condition: service_healthy
       localstack:
+        condition: service_healthy
+      auth-service:
         condition: service_healthy
       media-service:
         condition: service_started

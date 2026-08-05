@@ -1,0 +1,61 @@
+# Overlay de teste manual E2E (ver e2e-test/README.md) — NÃO faz parte do
+# docker-compose.yml principal. Sobe um broker MQTT local com mTLS (simula o
+# endpoint do AWS IoT Core), uma "ponte" que encaminha as mensagens para as
+# filas SQS do LocalStack (simula a regra de roteamento do IoT Core) e o
+# próprio edge-agent apontado para um vídeo local em vez de uma câmera RTSP
+# real.
+#
+# Uso (a partir da raiz do repo, com o docker-compose.yml principal já no ar):
+#   docker compose -f docker-compose.yml -f e2e-test/docker-compose.e2e-test.yml up -d mosquitto mqtt-bridge
+#   docker compose -f docker-compose.yml -f e2e-test/docker-compose.e2e-test.yml up edge-agent
+#
+# Caminhos abaixo são relativos à raiz do repo (não a este arquivo) — é assim
+# que o Docker Compose resolve quando múltiplos -f são combinados: relativo
+# ao diretório do PRIMEIRO arquivo (docker-compose.yml), não deste overlay.
+#
+# Pré-requisitos (ver e2e-test/README.md): certificados em e2e-test/mqtt-certs/
+# (gerados via openssl, não versionados), modelo em
+# services/edge-agent/models/yolox_s.onnx, vídeo local, e
+# e2e-test/edge-agent-config.yaml com os IDs reais de site/gateway/câmera
+# cadastrados via API antes de subir o edge-agent.
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./e2e-test/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./e2e-test/mqtt-certs:/mosquitto/certs:ro
+    ports:
+      - "8883:8883"
+
+  mqtt-bridge:
+    build:
+      context: ./e2e-test
+      dockerfile: Dockerfile.bridge
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: "8883"
+      MQTT_CA_PATH: /certs/ca.crt
+      MQTT_CERT_PATH: /certs/bridge.crt
+      MQTT_KEY_PATH: /certs/bridge.key
+      SQS_ENDPOINT: http://localstack:4566
+      SQS_REGION: us-east-1
+      EVENTS_QUEUE_URL: http://localstack:4566/000000000000/event-ingestion-inbound
+      TELEMETRY_QUEUE_URL: http://localstack:4566/000000000000/device-fleet-telemetry-inbound
+    volumes:
+      - ./e2e-test/mqtt-certs:/certs:ro
+    depends_on:
+      - mosquitto
+
+  edge-agent:
+    build: ./services/edge-agent
+    environment:
+      EDGE_AGENT_CONFIG_PATH: /etc/edge-agent/config.yaml
+    volumes:
+      - ./e2e-test/edge-agent-config.yaml:/etc/edge-agent/config.yaml:ro
+      - ./e2e-test/mqtt-certs:/certs:ro
+      - ./services/edge-agent/models:/models:ro
+      - ${E2E_VIDEO_PATH}:/videos/video.mp4:ro
+    depends_on:
+      - mosquitto
+      - mqtt-bridge

@@ -54,7 +54,7 @@ def run() -> None:
     event_queue = LocalEventQueue(config.storage.event_queue_path)
     publisher = ResilientEventPublisher(MqttEventPublisher(client), event_queue)
 
-    report_health = ReportHealthUseCase(MqttHealthReporter(client))
+    report_health = ReportHealthUseCase(MqttHealthReporter(client, site_id=config.site_id))
     health_collector = HealthMetricsCollector(config.gateway_id)
 
     clip_recorder = SnapshotClipRecorder(config.storage.clip_output_dir)
