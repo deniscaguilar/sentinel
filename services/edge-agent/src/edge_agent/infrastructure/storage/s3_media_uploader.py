@@ -14,19 +14,22 @@ consumidores devem obter a URL de visualização via
 `GET /api/v1/media/{event_id}/view-url` (RF03 daquele serviço), não parsear
 o media_ref bruto. Registrado em specs/progress.md.
 
-O token de autenticação (JWT do auth-service) é recebido pronto — este
-adapter não implementa renovação de token; se a sessão do gateway for longa
-o suficiente para o token expirar, isso precisa de um mecanismo de refresh
-próprio, fora do escopo do RF06 tal como especificado.
+O token de autenticação (JWT do auth-service) é obtido de um TokenProvider
+(infrastructure.auth.RefreshingTokenProvider em produção) — renovado
+automaticamente antes de expirar, já que a sessão do gateway é indefinida e
+um access token tem TTL curto (15min).
 """
 from __future__ import annotations
 
 import mimetypes
 import os
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import requests
+
+if TYPE_CHECKING:
+    from edge_agent.infrastructure.auth.refreshing_token_provider import TokenProvider
 
 _REQUEST_TIMEOUT_SECONDS = 10
 _UPLOAD_TIMEOUT_SECONDS = 30
@@ -39,9 +42,9 @@ class MediaServiceUnavailableError(Exception):
 
 
 class S3MediaUploader:
-    def __init__(self, media_service_url: str, auth_token: str) -> None:
+    def __init__(self, media_service_url: str, token_provider: TokenProvider) -> None:
         self._media_service_url = media_service_url.rstrip("/")
-        self._auth_token = auth_token
+        self._token_provider = token_provider
 
     def upload_clip(self, event_id: UUID, file_path: str) -> str:
         upload_url, s3_key = self._request_upload_url(event_id)
@@ -84,7 +87,7 @@ class S3MediaUploader:
         response = requests.post(
             f"{self._media_service_url}{path}",
             json=json_body,
-            headers={"Authorization": f"Bearer {self._auth_token}"},
+            headers={"Authorization": f"Bearer {self._token_provider.get_token()}"},
             timeout=_REQUEST_TIMEOUT_SECONDS,
         )
         if not response.ok:

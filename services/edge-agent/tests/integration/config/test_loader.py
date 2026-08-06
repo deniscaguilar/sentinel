@@ -18,7 +18,8 @@ mqtt:
   ca_path: /certs/root-ca.pem
 media_service:
   url: https://media-service.internal
-  auth_token: token-123
+  auth_service_url: https://auth-service.internal
+  auth_refresh_token: refresh-token-123
 model_path: /models/yolox_s.onnx
 """
 
@@ -34,3 +35,4 @@ def test_load_config_parses_minimal_yaml(tmp_path: Path) -> None:
     assert config.cameras[0].zones[0].id == "area_restrita_01"
     assert config.mqtt.port == 8883  # valor default, não vem no YAML
     assert config.thresholds.loitering_seconds == 300.0  # valor default
+    assert config.model_providers == ["CPUExecutionProvider"]  # valor default

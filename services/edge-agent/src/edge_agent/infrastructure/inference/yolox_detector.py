@@ -21,9 +21,19 @@ envelope de evento (specs/01-edge-agent-spec.md, seção "Metadata por
 event_type") — classes COCO fora do mapeamento (75 das 80 classes) são
 descartadas, pois não correspondem a nenhum dos 4 casos de uso do piloto
 (RF02).
+
+Execution providers (RNF01, Jetson Orin Nano): por padrão só
+CPUExecutionProvider (sempre disponível, preserva o comportamento anterior
+em qualquer ambiente sem GPU — dev machines, CI). Em produção no Jetson, o
+onnxruntime fornecido pelo JetPack da NVIDIA (não o wheel genérico do PyPI,
+que é CPU-only) inclui TensorrtExecutionProvider/CUDAExecutionProvider — a
+lista de preferência é configurável via `model_providers` no config.yaml
+(ver specs/01-edge-agent-spec.md e infrastructure/config/models.py). Não
+validado contra hardware Jetson real nesta sessão.
 """
 from __future__ import annotations
 
+import logging
 from typing import cast
 
 import cv2
@@ -33,6 +43,8 @@ import onnxruntime as ort
 
 from edge_agent.domain.detection import BoundingBox, Frame, RawDetection
 from edge_agent.domain.object_classes import CELL_PHONE, PERSON
+
+logger = logging.getLogger(__name__)
 
 _COCO_CLASS_NAMES: tuple[str, ...] = (
     "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck",
@@ -62,6 +74,13 @@ _INPUT_WIDTH = 640
 _STRIDES: tuple[int, ...] = (8, 16, 32)
 _CONFIDENCE_THRESHOLD = 0.35
 _NMS_THRESHOLD = 0.45
+_DEFAULT_PROVIDERS: tuple[str, ...] = ("CPUExecutionProvider",)
+
+
+class OnnxProviderUnavailableError(Exception):
+    """Nenhum dos execution providers configurados está disponível neste
+    onnxruntime instalado — falha alto (erro de configuração), em vez de
+    silenciosamente rodar num provider diferente do pedido."""
 
 
 class YoloxOnnxDetector:
@@ -70,8 +89,11 @@ class YoloxOnnxDetector:
         model_path: str,
         confidence_threshold: float = _CONFIDENCE_THRESHOLD,
         nms_threshold: float = _NMS_THRESHOLD,
+        providers: list[str] | None = None,
     ) -> None:
-        self._session = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
+        resolved_providers = _resolve_providers(providers or list(_DEFAULT_PROVIDERS))
+        logger.info("YOLOX ONNX Runtime usando execution providers: %s", resolved_providers)
+        self._session = ort.InferenceSession(model_path, providers=resolved_providers)
         self._input_name = self._session.get_inputs()[0].name
         self._confidence_threshold = confidence_threshold
         self._nms_threshold = nms_threshold
@@ -83,6 +105,25 @@ class YoloxOnnxDetector:
         decoded = _decode_outputs(raw_output[0])
         detections = _postprocess(decoded, ratio, self._confidence_threshold, self._nms_threshold)
         return _to_raw_detections(detections, image.shape[1], image.shape[0])
+
+
+def _resolve_providers(requested: list[str]) -> list[str]:
+    available = ort.get_available_providers()
+    resolved = [provider for provider in requested if provider in available]
+    unavailable = [provider for provider in requested if provider not in available]
+    if unavailable:
+        logger.warning(
+            "Execution providers indisponíveis neste onnxruntime, ignorados: %s "
+            "(disponíveis: %s)",
+            unavailable,
+            available,
+        )
+    if not resolved:
+        raise OnnxProviderUnavailableError(
+            f"Nenhum dos execution providers configurados está disponível: {requested} "
+            f"(disponíveis neste ambiente: {available})"
+        )
+    return resolved
 
 
 def _preprocess(image: npt.NDArray[np.uint8]) -> tuple[npt.NDArray[np.float32], float]:

@@ -18,6 +18,7 @@ from edge_agent.application.use_cases.drain_pending_uploads import DrainPendingU
 from edge_agent.application.use_cases.process_frame import ProcessFrameUseCase
 from edge_agent.application.use_cases.report_health import ReportHealthUseCase
 from edge_agent.domain.health import CameraConnectionStatus
+from edge_agent.infrastructure.auth.refreshing_token_provider import RefreshingTokenProvider
 from edge_agent.infrastructure.capture.rtsp_frame_source import RtspFrameSource
 from edge_agent.infrastructure.config.loader import load_config
 from edge_agent.infrastructure.config.mapper import to_domain_zones
@@ -59,13 +60,19 @@ def run() -> None:
 
     clip_recorder = SnapshotClipRecorder(config.storage.clip_output_dir)
     upload_queue = LocalMediaUploadQueue(config.storage.upload_queue_path)
-    media_uploader = S3MediaUploader(config.media_service.url, config.media_service.auth_token)
+    token_provider = RefreshingTokenProvider(
+        auth_service_url=config.media_service.auth_service_url,
+        initial_refresh_token=config.media_service.auth_refresh_token,
+        token_path=config.storage.auth_refresh_token_path,
+    )
+    media_uploader = S3MediaUploader(config.media_service.url, token_provider)
     drain_uploads = DrainPendingUploadsUseCase(upload_queue, media_uploader)
 
     detector = YoloxOnnxDetector(
         config.model_path,
         confidence_threshold=config.thresholds.detection_confidence,
         nms_threshold=config.thresholds.nms,
+        providers=config.model_providers,
     )
 
     frame_sources = {

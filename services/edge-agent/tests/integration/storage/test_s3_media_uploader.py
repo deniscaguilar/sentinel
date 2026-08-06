@@ -11,6 +11,11 @@ from uuid import uuid4
 from edge_agent.infrastructure.storage.s3_media_uploader import S3MediaUploader
 
 
+class FakeTokenProvider:
+    def get_token(self) -> str:
+        return "token-123"
+
+
 def _clip_file(tmp_path: Path) -> str:
     path = tmp_path / "clip.jpg"
     path.write_bytes(b"fake-jpeg-bytes")
@@ -20,7 +25,7 @@ def _clip_file(tmp_path: Path) -> str:
 def test_upload_clip_sends_camel_case_bodies_to_media_service(tmp_path: Path) -> None:
     event_id = uuid4()
     file_path = _clip_file(tmp_path)
-    uploader = S3MediaUploader("http://media-service:8080", "token-123")
+    uploader = S3MediaUploader("http://media-service:8080", FakeTokenProvider())
 
     post_response = Mock(ok=True)
     post_response.json.side_effect = [
@@ -47,6 +52,7 @@ def test_upload_clip_sends_camel_case_bodies_to_media_service(tmp_path: Path) ->
     upload_url_call, confirm_call = mock_post.call_args_list
     assert upload_url_call.args[0] == "http://media-service:8080/api/v1/media/upload-url"
     assert upload_url_call.kwargs["json"] == {"eventId": str(event_id)}
+    assert upload_url_call.kwargs["headers"]["Authorization"] == "Bearer token-123"
 
     assert confirm_call.args[0] == "http://media-service:8080/api/v1/media/confirm"
     confirm_body = confirm_call.kwargs["json"]
