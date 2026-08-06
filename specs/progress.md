@@ -1113,6 +1113,55 @@ divergência entre o que está documentado e o que foi de fato implementado.
   Revalidado ao vivo: sem from/to agora retorna 400 com corpo
   RFC-7807-like; com os parâmetros corretos continua 200; sem
   Authorization continua corretamente 403 (não abriu a segurança).
+
+05/08/2026 edge-agent Providers do ONNX Runtime tornados configuráveis
+  (RNF01, Jetson Orin Nano) — YoloxOnnxDetector aceita `providers: list[str]`
+  (novo parâmetro), filtrado contra `ort.get_available_providers()`:
+  providers pedidos mas indisponíveis são ignorados com log de aviso; se
+  nenhum dos pedidos estiver disponível, levanta
+  `OnnxProviderUnavailableError` (falha explícita, não mascarada rodando
+  num provider diferente do configurado). Novo campo `model_providers` em
+  GatewayConfig, default `["CPUExecutionProvider"]` (preserva o
+  comportamento anterior). Motivação: contra uma câmera ao vivo (diferente
+  do vídeo de teste, que só é lido no ritmo do processamento), inferência
+  mais lenta que o FPS real da câmera atrasa o processamento
+  continuamente. Não validado contra GPU/TensorRT real — o onnxruntime do
+  PyPI usado no projeto é CPU-only; no Jetson real, o build fornecido pelo
+  JetPack da NVIDIA inclui TensorRT/CUDA, fora do alcance desta sessão sem
+  o hardware. Testes novos:
+  tests/unit/infrastructure/inference/test_yolox_detector.py.
+
+05/08/2026 edge-agent Renovação automática do token do media-service
+  (RF06) — achado na sessão de teste E2E anterior (nota operacional 6:
+  access token de 15min não sobrevive a um gateway de vida indefinida).
+  Novo adapter RefreshingTokenProvider
+  (infrastructure/auth/refreshing_token_provider.py): guarda um refresh
+  token (obtido uma vez, login humano de conta de serviço — auth-service
+  não tem fluxo de client-credentials, ver bloqueio já registrado na sessão
+  do audit-compliance-service) e chama POST /api/v1/auth/refresh
+  (auth-service, já existente, nenhuma mudança no lado Java) pouco antes do
+  access token expirar. Refresh do auth-service é rotativo (revoga o token
+  antigo a cada uso) — o token rotacionado é persistido em
+  storage.auth_refresh_token_path (novo campo, arquivo com permissão 0600)
+  para sobreviver a um restart do edge-agent sem tentar reusar um refresh
+  token já revogado. MediaServiceConfig trocou `auth_token` por
+  `auth_service_url` + `auth_refresh_token`; S3MediaUploader passou a
+  receber um TokenProvider em vez de string estática. Testes novos:
+  tests/integration/auth/test_refreshing_token_provider.py (6 casos).
+
+05/08/2026 infra/CI-CD Primeira IaC deste repositório:
+  infra/terraform/iot-rules/ — duas aws_iot_topic_rule (sites/+/events ->
+  event-ingestion-inbound, sites/+/gateways/+/telemetry ->
+  device-fleet-telemetry-inbound, tópicos confirmados no
+  TESTE-E2E.md/achado 2) + IAM role/policy que o IoT Core assume para
+  publicar nas duas filas via sqs:SendMessage. Assume que as filas SQS já
+  existem (data "aws_sqs_queue" por nome) — mesma fase de piloto de
+  deploy.yml (infra provisionada fora do Terraform por ora). Provider AWS
+  ~> 6.58 (confirmado via registry.terraform.io antes de fixar a versão).
+  terraform fmt/init/validate rodados localmente e limpos; terraform plan
+  chega a autenticar contra a AWS real (InvalidClientTokenId com
+  credenciais fake, confirma configuração semanticamente válida) — não
+  aplicado contra conta AWS real nesta sessão.
 ```
 
 ## Bloqueios conhecidos
@@ -1132,7 +1181,14 @@ hardware/ambiente AWS real):
   role de OIDC e as variáveis de repositório/environment listadas no cabeçalho do
   arquivo. Nenhum desses recursos foi provisionado nesta sessão (fora de escopo —
   sessão focou em Dockerfile/compose/CI).
-- Validação em hardware físico do edge-agent (câmera RTSP, broker MQTT, Jetson).
+- Validação em hardware físico do edge-agent (câmera RTSP, broker MQTT, Jetson,
+  incluindo os execution providers TensorRT/CUDA do onnxruntime fornecido pelo
+  JetPack — configurável desde 05/08/2026 via model_providers, mas nunca rodado
+  contra uma GPU real).
+- infra/terraform/iot-rules/ (criado 05/08/2026) validado só localmente
+  (fmt/init/validate) — nunca aplicado (`terraform apply`) contra uma conta AWS
+  real; revisar o `plan` com atenção (nomes de fila, região) antes do primeiro
+  apply.
 - device-fleet-service: a integração real com a AWS IoT Device Management/Data Plane
   (RF01/RF04) não foi exercitada em teste automatizado — LocalStack community não
   suporta esses serviços (Pro-only, confirmado nesta sessão). Testada apenas com

@@ -14,8 +14,13 @@ mqtt:
   ca_path: /certs/ca.crt
 media_service:
   url: http://media-service:8080
-  auth_token: "PLACEHOLDER_SUBSTITUIDO_ANTES_DE_SUBIR"
+  auth_service_url: http://auth-service:8080
+  # refreshToken (não accessToken) do login — RefreshingTokenProvider troca
+  # sozinho por um access token e renova automaticamente antes de expirar
+  # (ver services/edge-agent/src/edge_agent/infrastructure/auth/).
+  auth_refresh_token: "PLACEHOLDER_SUBSTITUIDO_ANTES_DE_SUBIR"
 model_path: /models/yolox_s.onnx
+model_providers: ["CPUExecutionProvider"]
 thresholds:
   loitering_seconds: 5.0
   abandoned_object_seconds: 5.0

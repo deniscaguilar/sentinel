@@ -227,12 +227,14 @@ confuso para quem consome a API (parece erro de permissão, não é).
 - **analytics-api-service / Athena**: não exercitado neste teste (RF05,
   consulta histórica) — já registrado como Ultimate-only no LocalStack.
 
-### 6. Nota operacional: TTL do JWT (15 min) é curto para sessões de teste manual longas
+### 6. Nota operacional: TTL do JWT (15 min) é curto para sessões de teste manual longas (resolvido para o edge-agent — ver [Melhorias de produção](#melhorias-de-produção))
 
-Não é um bug — é o comportamento correto de RNF02 do `auth-service`. Mas em
-qualquer teste manual/exploratório que dure mais de 15 minutos (como este),
-é preciso reemitir o token várias vezes. Vale documentar isso para quem for
-reproduzir o teste.
+Não era um bug — é o comportamento correto de RNF02 do `auth-service`. Mas
+qualquer processo de vida longa (o gateway roda indefinidamente) precisava
+reemitir o token manualmente. O edge-agent agora renova sozinho (ver seção
+abaixo); o mesmo problema pode existir em outros consumidores de longa
+duração do `auth-service` que ainda usem um access token estático — não
+verificado nesta sessão.
 
 ## Limitações deste teste
 
@@ -330,3 +332,71 @@ HTTP/1.1 403                                            # continua correto
 - Limitações da seção [5](#5-limitações-já-conhecidas-reconfirmadas-não-são-novidade)
   continuam sem correção — dependem de infraestrutura AWS real ou de
   serviços que ainda não publicam eventos, não são bugs de código.
+
+## Melhorias de produção
+
+Sessão de acompanhamento (05/08/2026), a partir de uma pergunta sobre como o
+fluxo funcionaria contra uma câmera real em produção — 3 lacunas concretas
+identificadas nessa conversa (não bugs achados por este teste, mas
+requisitos reais de produção que o teste com vídeo local não exercitava).
+
+### GPU/TensorRT no ONNX Runtime (RNF01, Jetson Orin Nano)
+
+`YoloxOnnxDetector` rodava fixo em `CPUExecutionProvider`. Uma câmera **ao
+vivo** não espera a inferência — se ela não acompanhar o FPS real, o
+processamento vai atrasando (diferente de um arquivo, que só é lido no
+próprio ritmo do processamento). Agora `providers` é configurável
+(`model_providers` no `config.yaml`, novo campo em `GatewayConfig`), com
+fallback: providers indisponíveis no `onnxruntime` instalado são ignorados
+com log de aviso; se **nenhum** dos configurados estiver disponível,
+`OnnxProviderUnavailableError` é lançado (falha explícita, não mascarada).
+Default preserva o comportamento anterior (`["CPUExecutionProvider"]`,
+sempre disponível). Testes novos:
+`tests/unit/infrastructure/inference/test_yolox_detector.py`.
+
+**Não validado contra GPU/TensorRT real** — o `onnxruntime` genérico do
+PyPI usado neste projeto é CPU-only; no Jetson real, o JetPack da NVIDIA
+fornece um build próprio com TensorRT/CUDA (fora do alcance desta sessão,
+sem o hardware).
+
+### Renovação automática do token do media-service (RF06)
+
+Achado na prática durante o teste original (nota operacional 6): um access
+token expira em 15min, mas o gateway roda indefinidamente. Novo adapter
+`services/edge-agent/src/edge_agent/infrastructure/auth/refreshing_token_provider.py`
+(`RefreshingTokenProvider`): guarda um **refresh token** (obtido uma vez,
+login humano de uma conta de serviço) e chama
+`POST /api/v1/auth/refresh` do `auth-service` — já existente, nenhuma
+mudança no lado Java — pouco antes do access token expirar. Como o refresh
+do `auth-service` é rotativo (revoga o token antigo a cada uso), o token
+rotacionado é persistido em disco
+(`storage.auth_refresh_token_path`, novo campo) para sobreviver a um
+restart do edge-agent sem tentar reusar um refresh token já revogado.
+`S3MediaUploader` passou a receber esse provider em vez de uma string
+estática. Testes novos:
+`tests/integration/auth/test_refreshing_token_provider.py` (6 casos:
+primeira renovação, persistência, reuso antes de expirar, renovação de
+novo perto de expirar, carregar token persistido em vez do bootstrap, erro
+quando auth-service está fora do ar).
+
+**Não revalidado ao vivo** contra o `auth-service` real desta sessão (só
+testes automatizados com `requests` mockado) — o comportamento do endpoint
+`/refresh` em si (rotação, revogação) já era coberto pelos testes do
+próprio `auth-service` (ver `specs/progress.md`, sessão original).
+
+### IaC da regra do AWS IoT Core
+
+`infra/terraform/iot-rules/` (novo — primeira IaC deste repositório): duas
+`aws_iot_topic_rule` + a IAM role/policy que o IoT Core assume para
+publicar em SQS, substituindo em produção a ponte manual
+(`e2e-test/mqtt_sqs_bridge.py`) usada só para este teste local. Assume que
+as filas SQS já existem (`data "aws_sqs_queue"` por nome, mesma fase de
+piloto de `deploy.yml` — infra provisionada fora do Terraform por ora).
+Detalhes de uso em `infra/terraform/iot-rules/README.md`.
+
+**Validado**: `terraform fmt`, `terraform init` (baixou o provider
+`hashicorp/aws` real, `~> 6.58`) e `terraform validate` rodados localmente,
+todos limpos. `terraform plan` chega a autenticar contra a AWS de verdade
+(erro `InvalidClientTokenId` com credenciais fake, confirmando que a
+configuração é semanticamente válida) — **não aplicado contra uma conta
+AWS real**, sem acesso a uma nesta sessão.

@@ -13,9 +13,11 @@ MQTT → SQS) e no gateway físico (câmera RTSP real).
   localmente e não versionados** (`.gitignore`). Regenerar com o bloco de
   comandos abaixo antes de reproduzir o teste.
 - `mqtt_sqs_bridge.py` + `Dockerfile.bridge` — assina os tópicos que o
-  edge-agent publica (`sites/+/events`, `gateways/+/health`) e encaminha o
-  payload bruto para as filas SQS do LocalStack, sem transformação — o mesmo
-  papel de uma regra simples do IoT Core.
+  edge-agent publica (`sites/+/events`, `sites/+/gateways/+/telemetry`) e
+  encaminha o payload bruto para as filas SQS do LocalStack, sem
+  transformação — o mesmo papel de uma regra simples do IoT Core. Em
+  produção, isso é substituído pela IaC real em
+  `infra/terraform/iot-rules/`.
 - `edge-agent-config.yaml` — configuração do gateway apontando para um vídeo
   local (em vez de RTSP real) e para o broker acima. Contém os IDs de
   site/gateway/câmera já cadastrados via API antes do teste — ajuste se
@@ -54,8 +56,13 @@ export E2E_VIDEO_PATH=/caminho/para/video.mp4
 docker compose -f docker-compose.yml -f e2e-test/docker-compose.e2e-test.yml \
   up -d --build mosquitto mqtt-bridge
 
-# 6. Gerar um JWT válido (expira em 15min — gere por último) e colar em
-#    edge-agent-config.yaml (campo media_service.auth_token) antes do passo 7.
+# 6. Login uma única vez (POST /api/v1/auth/login) e colar o refreshToken
+#    (não o accessToken) em edge-agent-config.yaml, campo
+#    media_service.auth_refresh_token, antes do passo 7. Diferente da
+#    primeira versão deste teste, não precisa mais renovar manualmente a
+#    cada 15min — RefreshingTokenProvider (edge-agent) troca por um access
+#    token e renova sozinho antes de expirar (ver TESTE-E2E.md, correções
+#    aplicadas).
 
 # 7. edge-agent
 docker compose -f docker-compose.yml -f e2e-test/docker-compose.e2e-test.yml \
