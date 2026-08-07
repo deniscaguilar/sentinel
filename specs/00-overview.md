@@ -47,6 +47,7 @@ Câmeras IP (RTSP/ONVIF)
 | analytics-api-service | Java 25 + Spring Boot 4.1.0 | Cloud |
 | auth-service | Java 25 + Spring Boot 4.1.0 + Spring Security | Cloud |
 | audit-compliance-service | Java 25 + Spring Boot 4.1.0 | Cloud |
+| dashboard | Next.js + TypeScript | Frontend |
 
 Todos os serviços Java: Maven, Java 25, Spring Boot 4.1.0, PostgreSQL via Spring Data JPA,
 empacotados como imagem Docker, deploy em ECS Fargate.
@@ -106,10 +107,14 @@ Isso é o contrato mais importante do sistema — qualquer mudança precisa ser 
 8. `device-fleet-service`
 9. `analytics-api-service`
 10. `audit-compliance-service` (pode rodar em paralelo, é transversal)
+11. `dashboard` (depende de todos os anteriores estarem com API estável)
 
 ## Fora de escopo em todos os serviços (piloto)
 
 - Reconhecimento facial e qualquer dado biométrico
-- Multi-tenant / multi-agência (piloto é 1 site)
+- Multi-tenant "completo" — desde 06/08/2026 há um modelo leve de `tenant_id`
+  em `auth-service`/`camera-management-service` (ver `specs/progress.md` e
+  `11-dashboard-spec.md`), mas o piloto continua operando com 1 tenant/1 site;
+  os demais serviços ainda não conhecem `tenant_id`
 - Alta disponibilidade Multi-AZ (fica para fase de expansão)
 - Internacionalização (i18n)

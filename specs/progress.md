@@ -14,16 +14,17 @@ Ordem de implementação definida em `00-overview.md`.
 
 | # | Serviço | Spec | Status | Docs verificadas | Última atualização | Observações |
 |---|---|---|---|---|---|---|
-| 1 | auth-service | `09-auth-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 02/08/2026) | 02/08/2026 | RF01-RF05 e RNF01-RNF03 implementados; 44 testes passando (unit + integração com Testcontainers) |
-| 2 | camera-management-service | `02-camera-management-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 03/08/2026 | RF01-RF05 e RNF01-RNF02 implementados; 19 testes passando (unit + integração/aceitação com Testcontainers, incluindo teste de performance RF04 < 100ms) |
+| 1 | auth-service | `09-auth-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 02/08/2026) | 06/08/2026 | RF01-RF05 e RNF01-RNF03 implementados; 46 testes passando (unit + integração com Testcontainers). Multi-tenant leve adicionado em 06/08/2026 — ver log de decisões |
+| 2 | camera-management-service | `02-camera-management-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 06/08/2026 | RF01-RF05 e RNF01-RNF02 implementados; 22 testes passando (unit + integração/aceitação com Testcontainers, incluindo teste de performance RF04 < 100ms). Multi-tenant leve adicionado em 06/08/2026 — ver log de decisões |
 | 3 | event-ingestion-service | `04-event-ingestion-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 03/08/2026 | RF01-RF06 e RNF02 implementados; 9 testes passando (unit + aceitação com Testcontainers, Postgres + LocalStack SQS). RNF01 (<500ms) não tem teste automatizado de latência (ver log de decisões) |
 | 4 | edge-agent | `01-edge-agent-spec.md` | testado | sim (edge-agent libs — 03/08/2026) | 03/08/2026 | RF01-RF08 implementados (RF04 como snapshot, não clipe de vídeo — ver log de decisões); 28 testes passando (unit em domain/application + integração com fakes/disco real, sem hardware). Execução real em câmera RTSP/broker MQTT/Jetson não validada nesta sessão (sem acesso a esse hardware) |
 | 5 | media-service | `05-media-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 03/08/2026 | RF01-RF05 e RNF01-RNF02 implementados; 17 testes passando (unit + aceitação com Testcontainers, Postgres + LocalStack S3) |
-| 6 | correlation-enrichment-service | `06-correlation-enrichment-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 03/08/2026 | RF01-RF06 e RNF01-RNF02 implementados; 19 testes passando (unit + aceitação com Testcontainers, Postgres + LocalStack SQS) |
-| 7 | alerting-service | `07-alerting-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 03/08/2026 | RF01-RF05 e RNF01-RNF02 implementados; 9 testes passando (unit + aceitação com Testcontainers, Postgres + LocalStack SQS/SNS) |
-| 8 | device-fleet-service | `03-device-fleet-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 03/08/2026 | RF01-RF05 e RNF01-RNF02 implementados; 22 testes passando (unit + aceitação com Testcontainers, Postgres + LocalStack SQS; AWS IoT Device Management/Data Plane substituídos por fakes nos testes — LocalStack community não suporta esses serviços, ver log de decisões) |
+| 6 | correlation-enrichment-service | `06-correlation-enrichment-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 06/08/2026 | RF01-RF06 e RNF01-RNF02 implementados; 21 testes passando (unit + aceitação com Testcontainers, Postgres + LocalStack SQS). `GET /api/v1/rules` adicionado em 06/08/2026 para o dashboard — ver log de decisões |
+| 7 | alerting-service | `07-alerting-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 06/08/2026 | RF01-RF05 e RNF01-RNF02 implementados; 11 testes passando (unit + aceitação com Testcontainers, Postgres + LocalStack SQS/SNS). `GET /api/v1/notification-rules` adicionado em 06/08/2026 para o dashboard — ver log de decisões |
+| 8 | device-fleet-service | `03-device-fleet-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 06/08/2026 | RF01-RF05 e RNF01-RNF02 implementados; 24 testes passando (unit + aceitação com Testcontainers, Postgres + LocalStack SQS; AWS IoT Device Management/Data Plane substituídos por fakes nos testes — LocalStack community não suporta esses serviços, ver log de decisões). `GET /api/v1/fleet/status` ganhou filtro opcional `site_id` em 06/08/2026 para o dashboard — ver log de decisões |
 | 9 | analytics-api-service | `08-analytics-api-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 03/08/2026 | RF01-RF05 implementados como camada de agregação somente leitura (sem tabelas/JPA próprias — ver Log de decisões); 18 testes passando (11 unit de usecase + 7 de aceitação com stubs HTTP para correlation-enrichment-service/alerting-service/media-service e fake para Athena) |
 | 10 | audit-compliance-service | `10-audit-compliance-service-spec.md` | testado | sim (Spring Boot 4.1.0 / Java 25 — 03/08/2026) | 03/08/2026 | RF01-RF04 e RNF01-RNF02 implementados; 11 testes passando (unit de usecase + aceitação com Testcontainers, Postgres + LocalStack SQS + stubs HTTP via HttpServer para media-service/event-ingestion-service). RF03 depende de dois endpoints novos (media-service e event-ingestion-service) ainda não implementados no lado deles — ver Bloqueios conhecidos |
+| 11 | dashboard | `11-dashboard-spec.md` | testado | sim (Next.js 16.3.0 / React 19.2.8 / TypeScript 5.9.3 / Node 24 LTS / Tailwind 4.3.3 — 06/08/2026) | 07/08/2026 | RF01-RF12 e RNF01-RNF06 implementados (11 telas + proxy de sessão); todas as 9 telas + login + logout + 8 mutações via Server Action (incl. reverse-engineering do encoding progressive-enhancement do React pra reproduzir via curl) testadas contra o stack completo com dados reais, incluindo isolamento por tenant e gating de role (VISUALIZADOR bloqueado na UI e pelo backend). `ci.yml` builda/testa (`test-dashboard` + `docker-build`); `deploy.yml` ainda não — falta a infra ECS/ECR dele. Sem browser real disponível nesta sessão — interatividade client-side (dropdown de site, polling de consulta histórica, formulário de login com JS) não testada visualmente, só por leitura de código e pelo fallback HTML puro (que É o que foi testado via curl) |
 
 "Docs verificadas": marcar `sim (Spring Boot 4.1.0 / Java 25 — dd/mm/aaaa)` ou
 `sim (edge-agent libs — dd/mm/aaaa)` na primeira sessão de cada serviço. Sessões
@@ -1162,6 +1163,454 @@ divergência entre o que está documentado e o que foi de fato implementado.
   chega a autenticar contra a AWS real (InvalidClientTokenId com
   credenciais fake, confirma configuração semanticamente válida) — não
   aplicado contra conta AWS real nesta sessão.
+
+06/08/2026 infra/terraform Infraestrutura AWS completa do piloto:
+  infra/terraform/platform/ (novo, 68 declarações de resource/data) —
+  VPC (2 AZs, 1 NAT Gateway — RNF do piloto não exige HA), ECS Fargate
+  (cluster + Service Connect + 9 task definitions/services), ALB público
+  roteado por path (replica exatamente os @RequestMapping de cada
+  Controller, conferido antes de escrever — sem host-based routing/HTTPS
+  por não haver domínio próprio ainda), RDS Postgres único (schema por
+  serviço, manage_master_user_password nativo — sem senha em texto puro no
+  state), S3 (media/athena-results/events-raw), SQS (as 8 filas), IAM
+  (execution role compartilhada + task role por serviço com permissão
+  mínima conferida contra o código real de cada serviço), EFS (chaves RSA
+  do auth-service, RNF02), Glue Catalog (RF05 do analytics-api-service).
+  infra/terraform/iot-rules/ (criado na sessão anterior) consolidado para
+  dentro deste módulo (iot.tf) e removido como diretório separado — as
+  regras agora referenciam as filas SQS deste mesmo state diretamente, em
+  vez de um data source por nome; dois state files gerenciando os mesmos
+  recursos AWS teria causado conflito. infra/terraform/bootstrap/ (novo)
+  cria o bucket S3 de state remoto — locking nativo do backend s3
+  (use_lockfile, estável desde Terraform 1.11) em vez de DynamoDB
+  (confirmado deprecated desde essa versão, achado desta sessão que evitou
+  criar uma tabela desnecessária).
+
+06/08/2026 infra/terraform Dois achados por verificação direta (não
+  assumidos): (1) descrições de security group da AWS só aceitam ASCII —
+  `terraform validate` rejeitou "ALB público" com "doesn't comply with
+  restrictions"; todas as descrições de SG/regra neste módulo estão em
+  inglês/ASCII por causa disso (comentários HCL continuam em português).
+  (2) o usuário "sentinel" criado no Dockerfile do auth-service via Alpine
+  `adduser -S` NÃO tem uid/gid 1000 como seria comum assumir — confirmado
+  rodando `docker run --entrypoint id` na imagem real: uid=100, gid=101.
+  O access point do EFS (auth-keys) usa esses valores reais, não 1000.
+
+06/08/2026 infra/terraform Decisão de design: image_tag da task definition
+  fixo em "latest" (var.image_tag), não recalculado a cada deploy de
+  código — terraform apply so garante que a INFRAESTRUTURA existe/esta
+  correta (idempotente, seguro rodar sempre); o deploy de codigo continua
+  sendo o mesmo mecanismo leve ja existente (docker build/push + aws ecs
+  update-service --force-new-deployment). Resolve de forma natural o pedido
+  de "validar se deve provisionar ou so seguir com o deploy": nao existe
+  logica condicional separada, terraform apply e sempre idempotente e
+  sempre roda primeiro.
+
+06/08/2026 infra/CI-CD .github/workflows/deploy.yml reescrito: job
+  terraform-apply (novo, roda antes do build/push) aplica
+  infra/terraform/platform de verdade a cada execucao, via OIDC + backend
+  S3 configurado com -backend-config (bucket vem de
+  vars.TF_STATE_BUCKET, output do bootstrap). ECR repository URL e nome do
+  cluster ECS passam a vir de terraform output em vez de variaveis de
+  repositorio configuradas a mao (vars.ECR_REGISTRY/ECS_CLUSTER_NAME
+  removidas). Pre-requisito de IAM da role de deploy ficou bem mais amplo
+  (precisa poder criar VPC/RDS/ECS/IAM/ALB/EFS/etc, nao so ECR/ECS) —
+  documentado no cabecalho do arquivo, nao aplicavel nesta sessao (sem
+  conta AWS). .github/workflows/ci.yml ganhou o job terraform-validate
+  (fmt + init -backend=false + validate, path-filtering por
+  infra/terraform/{bootstrap,platform}) — mesmo nivel de checagem que os
+  outros jobs de CI, roda sem credenciais AWS reais.
+
+06/08/2026 infra/CI-CD Esclarecimento de modelo (pergunta direta do
+  usuario, decisao confirmada: manter como esta): merge na main NAO
+  deploya nada — deploy.yml so tem workflow_dispatch, sem "on: push". O
+  deploy de imagem/codigo ja e por servico (input `service`, um por vez).
+  O `terraform apply`, porem, NAO e por servico — os 9 servicos vivem no
+  mesmo state (infra/terraform/platform), entao todo deploy reconcilia a
+  infra dos 9 juntos (idempotente, seguro, mas nao escopado). Avaliadas e
+  descartadas por ora: deploy automatico no merge (path-filtering como o
+  ci.yml ja faz) e state Terraform separado por servico (isolamento maior,
+  mas precisaria de um module base + remote state entre modulos para
+  recursos hoje compartilhados como VPC/RDS/ALB). Revisitar se o piloto
+  crescer para mais de um desenvolvedor ou exigir deploys mais frequentes
+  e independentes por servico.
+
+06/08/2026 infra/CI-CD Revertida a decisao da entrada anterior no mesmo dia
+  ("deploy automatico no merge... avaliadas e descartadas por ora") — pedido
+  explicito do usuario logo em seguida para ligar deploy automatico no push
+  para a main. deploy.yml ganhou `on.push` (branches main, paths
+  services/** e infra/terraform/platform/**) alem do workflow_dispatch ja
+  existente. Novo job `changes` (mesma tecnica de path-filtering do
+  ci.yml) decide quais dos 9 servicos buildar/implantar: no push, so os que
+  mudaram (services/<nome>/**); no workflow_dispatch, so o escolhido, ou
+  todos os 9 se `service: all` (opcao nova no input, pensada para o
+  bootstrap inicial — rodar uma vez manualmente para popular os 9
+  repositorios ECR antes de depender de pushes incrementais, que so
+  builda o que mudou desde o commit anterior). Um push que so mexe em
+  infra/terraform/platform/ (sem tocar nenhum services/**) roda o
+  terraform apply mas nao builda nenhuma imagem — job build-and-deploy
+  pulado quando a lista de servicos fica vazia. terraform-apply agora
+  expoe ecr_repository_urls inteiro (JSON, nao mais uma unica URL) porque
+  o job build-and-deploy virou uma matrix (pode implantar varios servicos
+  no mesmo run).
+
+06/08/2026 infra/terraform PRIMEIRA INFRAESTRUTURA REAL NA CONTA AWS DO
+  USUARIO (conta 161007500458, us-east-1) — conta pessoal criada nesta
+  sessao especificamente para o piloto. infra/terraform/bootstrap aplicado
+  de verdade: bucket S3 sentinel-tfstate-161007500458 (versionado,
+  criptografado, acesso publico bloqueado) guardando o state remoto dos
+  demais modulos. Achado durante o apply: o usuario IAM criado pelo usuario
+  (denis-admin) inicialmente nao tinha nenhuma permissao efetiva —
+  AdministratorAccess tinha sido anexado a um GRUPO (`administrators`), nao
+  diretamente ao usuario; `iam:List*` tambem falhava por AccessDenied ate
+  confirmarmos a membership no grupo via `aws iam list-groups-for-user`.
+  Nenhum bug de configuracao nossa, so uma confusao comum de console AWS.
+
+06/08/2026 infra/terraform Novo modulo infra/terraform/github-oidc/ (nao
+  estava no escopo original da sessao anterior) — cria o IAM OIDC provider
+  (token.actions.githubusercontent.com) e a role sentinel-gha-deploy que
+  .github/workflows/deploy.yml assume. Tambem aplicado de verdade.
+  Achado/decisao: `thumbprint_list` do aws_iam_openid_connect_provider e
+  tecnicamente ignorado pela AWS para o provider do GitHub (a AWS valida
+  contra sua propria lista de CAs confiaveis, nao o thumbprint informado —
+  confirmado antes de escrever, nao assumido) mas o argumento continua
+  obrigatorio no schema do Terraform; usado o thumbprint real do
+  certificado da GitHub (6938fd4d98bab03faadb97b34396831e3780aea1), nao um
+  placeholder. A role sentinel-gha-deploy ja existia (criada manualmente
+  pelo usuario seguindo instrucoes de console desta mesma conversa, antes
+  da decisao de tratar isso como Terraform) com a MESMA trust policy e
+  MESMA policy AdministratorAccess que o modulo criaria — importada para o
+  state via `terraform import` em vez de recriada (aws_iam_role.deploy e
+  aws_iam_role_policy_attachment.deploy_admin), terraform plan final deu
+  "No changes" confirmando que bate exatamente.
+
+06/08/2026 infra/CI-CD Environment "production" e as 3 variaveis
+  (AWS_REGION, AWS_DEPLOY_ROLE_ARN, TF_STATE_BUCKET) configuradas de
+  verdade no repositorio GitHub via `gh api`/`gh variable set` (o
+  environment nao existia ainda — precisou ser criado antes, `gh variable
+  set --env production` falha com 404 num environment inexistente).
+  deploy.yml esta pronto para rodar de verdade no proximo push/dispatch —
+  infra/terraform/platform (o modulo grande: VPC/ECS/RDS/ALB/S3/SQS/etc,
+  com custo real de NAT Gateway/ALB/RDS) ainda NAO foi aplicado nesta
+  sessao — só bootstrap e github-oidc, que sao de custo desprezivel
+  (nenhum recurso com cobranca por hora).
+
+06/08/2026 infra/terraform Estimativa de custo do modulo platform
+  apresentada ao usuario antes de aplicar de verdade: NAT Gateway (~$33/mes)
+  e ALB (~$16-20/mes) nunca sao cobertos pelo Free Tier; ECS Fargate (9
+  servicos 24/7, ~$80-85/mes) tambem nao — e o maior custo. RDS
+  db.t4g.micro e o unico item realmente coberto (750h/mes gratis nos
+  primeiros 12 meses de conta). Total 24/7 estimado: ~$130-145/mes.
+  Decisao: aplicar so para testar e derrubar em seguida
+  (infra/terraform/platform/apply.sh + destroy.sh, novos), nao deixar
+  rodando continuamente. destroy.sh desabilita deletion_protection do RDS
+  via AWS CLI antes do terraform destroy (senao o destroy falha - RDS nao
+  deixa apagar instancia com essa protecao ligada). s3.tf ganhou
+  force_destroy=true e ecr.tf ganhou force_delete=true nos 3
+  buckets/9 repositorios (sem isso, destroy falha com
+  BucketNotEmpty/RepositoryNotEmpty assim que houver qualquer objeto/imagem
+  real de um teste anterior). infra/terraform/platform ainda NAO foi
+  aplicado contra a conta AWS real nesta sessao (só os scripts foram
+  criados, por pedido explicito do usuario — "sem rodar agora que temos
+  mais trabalho para fazer ainda antes de testar em ambiente AWS").
+
+06/08/2026 auth-service/camera-management-service Multi-tenant "leve"
+  implementado antes da spec do dashboard, por decisao explicita do usuario
+  ("vamos com a versao leve de multi-tenant agora, antes da spec") — pilar
+  necessario para o dashboard mostrar dados isolados por cliente mesmo com
+  o piloto atual sendo um unico tenant. Escopo decidido (Opcao B de duas
+  propostas):
+  - auth-service: nova tabela `auth.tenants` (id, name, created_at) SEM fk
+    a partir de `auth.users.tenant_id` (NOT NULL) — deliberado: nao ha CRUD
+    de tenant nesta fase (so bootstrap manual via SQL, igual ao primeiro
+    admin), entao uma FK so obrigaria seed de tenant em todo teste de
+    persistencia sem trazer beneficio real. JWT ganhou claim `tenant_id`.
+    `POST/GET /api/v1/users` e `PATCH /api/v1/users/{id}/role` agora operam
+    só sobre usuarios do tenant do chamador (extraido do JWT via novo
+    `AuthenticatedUser`, nunca aceito do cliente).
+  - camera-management-service: `tenant_id` (NOT NULL, sem FK — nenhum
+    servico acessa tabela de outro) adicionado em `sites`, e denormalizado
+    em `cameras`/`gateways` (copiado do site na criacao, evita join a cada
+    leitura). `POST /api/v1/sites` atribui o tenant do criador;
+    `POST /api/v1/cameras` e `POST /api/v1/gateways` verificam que o
+    `site_id` (e cameras, no caso do gateway) pertence ao mesmo tenant,
+    senao 404 (mesmo comportamento de recurso inexistente, evita vazar
+    existencia cross-tenant).
+  - Decisao deliberada de NAO tocar: leituras (`GET`) continuam publicas e
+    sem filtro de tenant, e updates (`PUT`/`PATCH`) nao verificam tenant do
+    registro afetado. Motivo: `GET /api/v1/cameras/{id}/validate`
+    (event-ingestion-service) e `GET /api/v1/gateways/{id}`
+    (device-fleet-service) sao chamados hoje sem JWT — exigir autenticacao
+    nessas leituras quebraria os dois fluxos. Como todo o resto de leitura
+    ja e publico, adicionar tenant check só em updates seria seguranca
+    parcial sem isolamento real. Isolamento de exibicao por tenant fica
+    para a camada de agregacao (dashboard/analytics-api-service), que filtra
+    usando o `tenantId` agora presente em `SiteResponse`/`CameraResponse`/
+    `GatewayResponse`.
+  - `UserResponse` tambem ganhou `tenantId`. Email continua globalmente
+    unico entre tenants (login por email sem tenant no request).
+  - Testes atualizados para os novos campos obrigatorios; 2 testes novos por
+    servico cobrindo rejeicao cross-tenant (`ChangeUserRoleUseCaseImplTest`,
+    `CreateCameraUseCaseImplTest`, `CreateGatewayUseCaseImplTest`). Suites
+    completas green: auth-service 46/46, camera-management-service 22/22.
+  - Pendente para a sessao da spec do dashboard: endpoint tipo `/me` no
+    auth-service (hoje nao existe forma de o front descobrir o nome do
+    proprio tenant, só o id via claim do JWT).
+
+06/08/2026 dashboard Spec `11-dashboard-spec.md` escrita (Next.js + TypeScript,
+  App Router). Decisoes principais: Server Components/Server Actions chamando
+  os backends direto via ECS Service Connect (sem proxy HTTP generico); JWT em
+  cookies httpOnly, nunca exposto a JS no browser (sem CORS como efeito
+  colateral, tudo roda server-side ou mesmo-origin); guard
+  `assertSiteBelongsToTenant`/`assertGatewayBelongsToTenant` dentro do proprio
+  dashboard (nao nos 5 servicos que ainda nao conhecem `tenant_id`) para nao
+  reabrir servicos ja testados so por causa do dashboard. Endpoint `/me` no
+  auth-service (cogitado na sessao anterior) descartado por ora — JWT ja carrega
+  email/role/tenant_id, suficiente pro escopo atual (sem seletor de tenant no
+  piloto).
+
+  Revisao da spec identificou 3 gaps reais de backend, fechados na mesma sessao
+  (nao apenas documentados) para o frontend poder ser implementado sem bloqueio:
+  - `correlation-enrichment-service`: `GET /api/v1/rules` (novo
+    `ListRuleConfigsUseCase`) retorna a visao efetiva dos 6 `event_type`
+    conhecidos, aplicando `RuleConfig.defaults()` para qualquer tipo sem linha
+    em `rule_configs` — mesmo fallback que `ProcessValidatedEventUseCaseImpl`
+    já usa em runtime, só que agora exposto via API. `SecurityConfig` ganhou
+    `GET /api/v1/rules/**` em `READ_ROLES`. Antes só existia `PATCH` (regra
+    "as cegas", sem visibilidade do estado atual). 21/21 testes passando.
+  - `alerting-service`: `GET /api/v1/notification-rules?site_id=` (novo
+    `ListNotificationRulesUseCase` + `NotificationRuleRepositoryPort.findBySiteId`)
+    lista os destinatarios ja cadastrados por site. Antes só existia `POST`
+    (mesmo problema de "as cegas"). Sem `PUT`/`DELETE` ainda — só listar e
+    adicionar, fora de escopo por ora (ver `11-dashboard-spec.md`). 11/11
+    testes passando.
+  - `device-fleet-service`: achado mais serio que os dois acima — `GET
+    /api/v1/fleet/status` nao aceitava NENHUM filtro, so agregava a frota
+    inteira (`GatewayRepositoryPort.countByStatus()` sem parametro). Sem
+    isso, a tela de Fleet health do dashboard misturaria gateways de outros
+    tenants assim que existisse mais de um — nao e so "falta de listagem"
+    como os outros 2 gaps, e sim ausência de qualquer forma de escopar a
+    consulta. Corrigido adicionando `site_id` opcional (nulo = todos os
+    sites, comportamento antigo preservado) em
+    `GetFleetStatusUseCase.getFleetStatus(UUID)`,
+    `GatewayRepositoryPort.countByStatus(UUID)` e na query JPQL
+    (`GatewayJpaRepository`). Unica mudanca de assinatura dos 3 gaps (as
+    outras 2 foram só endpoints novos) — sem risco porque o unico caller era
+    o proprio `FleetController`, sem consumidor externo. 24/24 testes
+    passando (2 novos: `GetFleetStatusUseCaseImplTest`).
+
+  Os 3 gaps foram fechados sem quebrar nenhum contrato consumido por outro
+  serviço (`event-ingestion-service`, `device-fleet-service`'s próprios
+  clientes de `/gateways/{id}` etc. continuam intactos) — só endpoints novos
+  ou parâmetros opcionais com default equivalente ao comportamento anterior.
+
+06/08/2026 dashboard Implementação completa a partir de `11-dashboard-spec.md`,
+  na mesma sessão em que a spec foi escrita. Primeira sessão de um serviço
+  não-Java — stack confirmada via `npm view` (não por busca textual): Next.js
+  16.3.0, React 19.2.8, TypeScript 5.9.3 (não a 7.0 mais nova — ainda sem API
+  programática estável, quebraria `eslint-config-next`/`typescript-eslint`),
+  Tailwind 4.3.3, Node 24 (LTS ativa; Node 26 só vira LTS em outubro/2026).
+  `services/dashboard/`, não `dashboard/` na raiz (mesmo padrão dos outros 9).
+
+  Achado importante do Next.js 16 (não documentado na spec, só descoberto ao
+  implementar): `middleware.ts` foi renomeado para `proxy.ts` (função
+  exportada também muda de `middleware` para `proxy`) — um `middleware.ts`
+  esquecido é **ignorado silenciosamente no build, sem warning**, e todas as
+  rotas ficariam desprotegidas sem nenhum sinal de erro. Usado para reforçar
+  isso no próprio spec (seção "Sessão e autenticação"), já que é exatamente o
+  tipo de armadilha de versão que `CLAUDE.md` pede pra checar.
+
+  Desenho de sessão implementado (mais preciso que a primeira versão da spec,
+  que descrevia só refresh reativo): `src/proxy.ts` decodifica o `exp` de
+  `sentinel_at` a cada request e renova **proativamente** via
+  `POST /api/v1/auth/refresh` antes da página renderizar (`cookies().set()`
+  só é permitido em Server Action/Route Handler/proxy — nunca durante o
+  render de um Server Component, por isso não dava pra fazer só refresh
+  reativo do jeito que a spec original sugeria). `lib/api/http.ts` mantém um
+  refresh reativo como rede de segurança para 401 que escapem do proxy.
+
+  Variáveis de ambiente dos serviços de backend: `AUTH_SERVICE_URL`,
+  `CAMERA_MANAGEMENT_SERVICE_URL` etc., sem prefixo `SENTINEL_`/relaxed
+  binding (isso é convenção do Spring; Next.js lê `process.env` direto) —
+  ajustado na spec, que original mente sugeria o padrão Java por engano.
+  `COOKIE_SECURE=false` setado só no `docker-compose.yml` local (sem TLS);
+  produção mantém o default `true` (RNF02).
+
+  Testado via curl com cookies reais (sem ferramenta de browser disponível
+  nesta sessão) contra o stack completo depois de recriar o volume do
+  Postgres (a migration `V2__add_tenants.sql` de 06/08/2026 quebrou com dados
+  antigos no volume — mesmo aviso que já estava no comentário da própria
+  migration): bootstrap de tenant+admin, criação de site/câmera/gateway via
+  API, login real no auth-service, e as 9 páginas protegidas devolveram 200
+  com dados reais (nome do site, câmera, as 6 regras de correlação, o
+  gateway). Confirmado também: proxy redireciona pra /login sem sessão;
+  com access token inválido mas refresh válido, renova e reescreve os 2
+  cookies automaticamente (visto via `Set-Cookie` na resposta); com os dois
+  inválidos, redireciona e limpa os cookies. Export CSV via Route Handler
+  funcional. Consulta histórica falha com 502 tratado (Athena não existe no
+  LocalStack Community, gap já documentado desde a sessão do
+  analytics-api-service) — comportamento esperado, não é bug novo.
+
+  Não testado nesta sessão: interatividade client-side de verdade (clique de
+  mouse, JS rodando no browser) — exigiria um browser real ou ferramenta de
+  automação, nenhum disponível. Mutações via Server Action ficaram só
+  "validadas por revisão de código" no fechamento inicial — fechado na
+  revisão de 07/08/2026 (ver entrada seguinte).
+```
+
+07/08/2026 dashboard Revisão de ponta a ponta pedida explicitamente pelo
+  usuário ("revisa tudo... para fecharmos todos os fluxos e cenários") antes
+  de derrubar a stack. Fechou a lacuna mais importante deixada na sessão
+  anterior: mutações via Server Action não tinham sido exercitadas ao vivo.
+
+  Descoberto como reproduzir o protocolo de progressive-enhancement do React
+  Server Actions via curl puro (sem JS): a página renderiza
+  `<input type="hidden" name="$ACTION_ID_<hash>">` para actions sem argumento
+  bound, ou `$ACTION_REF_N` + `$ACTION_N:0` (referência ao id da action) +
+  `$ACTION_N:1` (array com os argumentos bound) para actions com `.bind()`.
+  Bastou extrair esses campos do HTML já autenticado e reenviar como
+  `multipart/form-data` pro mesmo path. Com isso, testado ao vivo (todos com
+  sucesso, dado real verificado direto no banco/API do serviço-alvo depois):
+  - Login real via `loginAction`/`useActionState` (sucesso: 303 + 2 cookies
+    setados; credencial errada: 200 com a mensagem de erro inline, sem
+    redirect) e logout (`logoutAction`: 303 + cookies limpos + refresh token
+    efetivamente revogado no auth-service, confirmado tentando reusar).
+  - `createSiteAction`, `createCameraAction`, `createGatewayAction` (esse
+    último com o padrão de checkbox multi-valor via `formData.getAll`),
+    `createUserAction`, `updateCameraStatusAction` (bound action),
+    `updateRuleConfigAction` (bound action com campos numéricos),
+    `createNotificationRuleAction` (split de string por vírgula) — todos
+    persistiram corretamente no serviço de backend correspondente.
+  - Isolamento por tenant confirmado outra vez sob mutação: `createSiteAction`
+    atribuiu o `tenant_id` do admin logado automaticamente, sem o cliente
+    poder escolher.
+  - Gating de role: criado um segundo usuário (`VISUALIZADOR`) e logado como
+    ele — `/admin/users` e `/admin/audit` mostraram "Acesso restrito",
+    `/admin/sites` mostrou os dados mas sem os formulários de criar/editar,
+    `/alerts` sem botão "Reconhecer". Confirmado que isso não é só estética:
+    uma tentativa direta de `POST /api/v1/sites` no camera-management-service
+    com o token do VISUALIZADOR (contornando a UI) voltou 403 — a UI escondida
+    é conveniência, o backend é a fronteira real (RNF04 da spec).
+
+  Achado de revisão de código (não de teste ao vivo): `fleet/[id]/page.tsx`
+  deixava `ForbiddenTenantError` (lançado por `assertGatewayBelongsToTenant`
+  quando o `id` da URL é de um gateway de outro tenant) propagar sem tratamento
+  — cairia na página de erro genérica do Next.js em vez do 404 limpo que
+  `cameras/[id]` e `incidents/[id]` já davam pro mesmo tipo de acesso negado.
+  Corrigido com `.catch()` convertendo pra `notFound()`. Sem risco de
+  segurança de qualquer forma (o acesso já era negado antes da correção, só a
+  página de erro mudou), mas inconsistente — corrigido por consistência.
+
+  Fechado também o que tinha ficado só documentado como TODO na spec:
+  `dashboard` adicionado a `.github/workflows/ci.yml` (novo filtro de path,
+  job `test-dashboard` com `npm ci`/`lint`/`build`, incluído na matriz do
+  `docker-build` existente) — `next build` já cobre type-check completo, e o
+  serviço não tem suíte de testes automatizados própria ainda (validado
+  manualmente nesta sessão, ver acima). `deploy.yml` **não** foi mexido de
+  propósito — ainda não existe ECR/task definition/service ECS pro dashboard
+  em `infra/terraform/platform`, então adicionar lá agora quebraria o
+  workflow na primeira execução; fica pra quando essa infra for escrita (ver
+  seção "Deploy" de `11-dashboard-spec.md`).
+
+  Também criado `services/dashboard/.env.example` (documentando as URLs
+  `localhost:808X` pra rodar `npm run dev` fora de container contra um stack
+  já de pé) e reescrito `services/dashboard/README.md` (o `create-next-app`
+  deixa um genérico apontando pra Vercel, sem nada específico do projeto).
+  `README.md` da raiz atualizado (estrutura do repo, ordem de implementação,
+  stack, nota de que `deploy.yml` ainda não cobre o dashboard).
+
+  Stack derrubada ao final (`docker compose down -v`) a pedido do usuário —
+  nada rodando, sem containers/volumes órfãos. Suites Java das 5 sessões
+  anteriores (auth, camera-management, correlation-enrichment, alerting,
+  device-fleet) rodadas mais uma vez por precaução: 124/124 testes passando,
+  nada regrediu com o trabalho desta sessão (que só tocou o dashboard e os
+  2 workflows de CI/CD).
+
+07/08/2026 dashboard/infra Infraestrutura Terraform do dashboard escrita
+  (`infra/terraform/platform/dashboard.tf`) e `deploy.yml` atualizado pra
+  implantar de verdade — a pedido explícito do usuário, na mesma sessão em
+  que perguntou "como fica o edge [-agent] pra saber de qual câmera está
+  enviando" (resposta abaixo).
+
+  Decisão de desenho: dashboard NÃO entrou nos `for_each = toset(local.service_names)`
+  genéricos usados pelos 9 serviços Java em `ecr.tf`/`ecs_services.tf`/`alb.tf`/
+  `iam.tf` — forma diferente o bastante (rota ALB `/*` catch-all em vez de
+  paths específicos, health check `/api/health` em vez de `/actuator/health`,
+  sem banco/EFS/fila, variáveis de ambiente são URLs de outros serviços) que
+  forçar no mesmo loop exigiria condicional em quase todo lugar. Arquivo à
+  parte (`dashboard.tf`) reaproveitando VPC/ALB/cluster/security groups já
+  existentes: ECR repo próprio, task role vazia (dashboard não chama nenhuma
+  API da AWS — só HTTP pros outros 8 serviços), task definition, target
+  group, ECS service. `outputs.tf` (`ecr_repository_urls`) ganhou um `merge()`
+  incluindo o repo do dashboard, pra `deploy.yml` continuar genérico.
+
+  Achado que exigiu atenção: a prioridade das regras do ALB
+  (`aws_lb_listener_rule`) é hoje calculada por `idx+1` sobre a iteração de
+  `local.service_meta` (um map — Terraform itera map em ordem alfabética de
+  chave, não ordem de inserção). Se "dashboard" entrasse nesse mesmo mapa com
+  path `/*`, ele ficaria intercalado alfabeticamente entre
+  "correlation-enrichment-service" e "device-fleet-service" — o catch-all
+  ganharia prioridade (número menor = avaliado primeiro no ALB) sobre as
+  rotas específicas de metade dos serviços, quebrando o roteamento deles.
+  Resolvido calculando a prioridade do dashboard como
+  `max([for r in local.path_rules : r.priority]...) + 1` — sempre a última
+  regra avaliada, não importa quantos paths existam no resto do módulo.
+
+  `deploy.yml`: adicionado ao path-filter, `ALL_SERVICES` e à lista do
+  `workflow_dispatch`. O job `build-and-deploy` já era genérico o bastante
+  (`context: services/${{ matrix.service }}`, ECR/ECS Service nomeados pelo
+  próprio `matrix.service`) pra não precisar de nenhuma mudança de lógica —
+  só reconhecer "dashboard" como um valor válido de serviço.
+
+  Validado: `terraform fmt`/`validate` limpos; `terraform plan` com
+  credenciais falsas (backend temporariamente trocado pra local, mesma
+  técnica já documentada, restaurado depois) chegou a autenticar contra a
+  AWS real (`InvalidClientTokenId`) sem nenhum erro de referência/schema —
+  confirma que o grafo de recursos novo é semanticamente válido. **Nunca
+  aplicado contra uma conta AWS real** (mesma situação do resto do módulo
+  `platform`). README do módulo e `specs/11-dashboard-spec.md` (seção
+  "Deploy") atualizados para refletir a infra real, não mais um plano.
+
+  ---
+
+  Pergunta separada respondida nesta sessão (só pesquisa, sem código): agora
+  que sites/câmeras/gateways são entidades separadas, como o edge-agent sabe
+  de qual câmera veio cada detecção pra dar o match certo? Verificado
+  end-to-end (via subagente de pesquisa, código já existente de sessões
+  anteriores) que isso **já está implementado por completo**, não é lacuna:
+  - `GatewayConfig.cameras` é uma LISTA de `CameraConfig` (cada uma com seu
+    próprio `camera_id`) — `services/edge-agent/src/edge_agent/infrastructure/config/models.py`.
+  - `main.py` cria um `RtspFrameSource` E um `ProcessFrameUseCase` **por
+    câmera** (não compartilhado) — necessário porque o estado do
+    `ObjectTracker` não pode ser compartilhado entre câmeras (docstring de
+    `process_frame.py`) — e itera todas a cada ciclo, cada uma já carimbada
+    com seu próprio `camera_id` desde a captura (`RtspFrameSource.read_frame()`
+    → `Frame.camera_id` → `ProcessFrameUseCase._build_event()` copia direto
+    pro `DetectionEvent.camera_id` publicado).
+  - Do lado de quem recebe, `event-ingestion-service` já valida esse
+    `camera_id` contra o `camera-management-service`
+    (`GET /api/v1/cameras/{id}/validate`, com cache local de 60s) antes de
+    aceitar o evento — rejeita se a câmera não existir ou não estiver ativa.
+  - Confere com o critério de aceite já documentado em
+    `specs/01-edge-agent-spec.md`: "Conecta e mantém stream estável nas 2
+    câmeras por 24h contínuas" — já era pra suportar N câmeras por gateway
+    desde a sessão original de implementação, não é algo que precisasse ser
+    ajustado agora por causa do multi-tenant leve.
+
+  Pergunta de acompanhamento do usuário: mesmo com `camera_id` (UUID, sem
+  ambiguidade possível mesmo entre câmeras de modelo igual em tenants
+  diferentes) já correto ponta a ponta, o sistema sabe "esse dado é do
+  tenant Y" nos outros serviços? Resposta: só via `camera-management-service`
+  (único com `Camera.tenantId`) — `event-ingestion-service`,
+  `correlation-enrichment-service`, `alerting-service`,
+  `analytics-api-service` e `device-fleet-service` não têm `tenant_id`
+  nenhum, trabalham só com `site_id`/`camera_id`, e confiam em quem os chama
+  (hoje: só o dashboard, via `assertSiteBelongsToTenant`) pra já ter validado
+  isso antes. Usuário confirmou explicitamente **manter assim por agora**
+  (não estender `tenant_id` pros 5 serviços) — único consumidor real desses
+  dados hoje é o dashboard, que já faz a checagem; com 1 tenant no piloto,
+  sem risco prático. Revisitar quando um segundo tenant for onboarded de
+  verdade.
 ```
 
 ## Bloqueios conhecidos
@@ -1176,11 +1625,22 @@ Os itens abaixo são próximos passos necessários antes do piloto físico, não
 bloqueios (nenhuma dependência externa impede que aconteçam, só requerem
 hardware/ambiente AWS real):
 
-- Deploy real em AWS: `.github/workflows/deploy.yml` existe como esqueleto mas não
-  roda de fato — faltam o cluster/serviços ECS Fargate, os repositórios ECR, a IAM
-  role de OIDC e as variáveis de repositório/environment listadas no cabeçalho do
-  arquivo. Nenhum desses recursos foi provisionado nesta sessão (fora de escopo —
-  sessão focou em Dockerfile/compose/CI).
+- Deploy real em AWS: `infra/terraform/bootstrap/` e
+  `infra/terraform/github-oidc/` já foram aplicados de verdade (conta AWS
+  161007500458, 06/08/2026) — bucket de state e a role de OIDC existem.
+  `infra/terraform/platform/` (o módulo grande — VPC/ECS/RDS/ALB/S3/SQS/
+  IAM/EFS/IoT/Glue, com custo real de NAT Gateway/ALB/RDS por hora) **ainda
+  não foi aplicado**. `.github/workflows/deploy.yml` já está configurado
+  para rodar de verdade (environment `production` e as 3 variáveis
+  configuradas no GitHub) — o próximo push/dispatch vai de fato tentar
+  `terraform apply` do módulo `platform`. Revisar o `terraform plan` com
+  atenção antes de deixar isso rodar sem supervisão (ver
+  infra/terraform/platform/README.md, seção "Validado nesta sessão").
+- `audit-compliance-service`: `sentinel.integration.{media-service,event-ingestion-service}.token`
+  não é configurado pela IaC (RF03 depende de um JWT de sistema que só existe
+  via login humano — `auth-service` não tem fluxo de client-credentials,
+  já registrado como bloqueio). Precisa ser configurado manualmente após o
+  primeiro apply real.
 - Validação em hardware físico do edge-agent (câmera RTSP, broker MQTT, Jetson,
   incluindo os execution providers TensorRT/CUDA do onnxruntime fornecido pelo
   JetPack — configurável desde 05/08/2026 via model_providers, mas nunca rodado
