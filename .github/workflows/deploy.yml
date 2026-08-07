@@ -10,18 +10,24 @@ name: Deploy (ECS Fargate)
 # "modo só deploy sem checar infra" separado — checar e aplicar são a
 # mesma operação.
 #
-# Dois jeitos de disparar:
-#   - push na main (automático): builda/implanta só os serviços cujo
-#     diretório services/<nome>/ mudou no push (path-filtering, mesma
-#     técnica do ci.yml). Um push que só mexe em infra/terraform/platform/
-#     (sem mudar nenhum services/**) roda o terraform apply mas não builda
-#     nenhuma imagem — não há código novo para implantar.
-#   - workflow_dispatch (manual): você escolhe um serviço específico, ou
-#     "all" para implantar os 10 de uma vez (9 serviços Java + dashboard —
-#     útil no bootstrap inicial: a primeira vez que este workflow roda, os
-#     repositórios ECR estão vazios e nenhum push anterior gerou uma imagem
-#     — rode uma vez com "all" para popular todos antes de esperar que
-#     pushes incrementais bastem).
+# Dois jeitos de disparar (o automático está temporariamente DESLIGADO —
+# ver bloco `on:` abaixo):
+#   - push na main (automático, comentado por enquanto): builda/implanta só
+#     os serviços cujo diretório services/<nome>/ mudou no push
+#     (path-filtering, mesma técnica do ci.yml). Um push que só mexe em
+#     infra/terraform/platform/ (sem mudar nenhum services/**) roda o
+#     terraform apply mas não builda nenhuma imagem — não há código novo
+#     para implantar. Reativar assim que estiver tudo pronto pra aplicar de
+#     verdade (descomentar o bloco `push:` abaixo) — até lá, todo push na
+#     main que mudasse services/**/infra/terraform/platform/** dispararia
+#     `terraform apply` contra a conta AWS real automaticamente, o que não é
+#     o que se quer enquanto ainda se está iterando localmente.
+#   - workflow_dispatch (manual, único jeito habilitado por ora): você
+#     escolhe um serviço específico, ou "all" para implantar os 10 de uma
+#     vez (9 serviços Java + dashboard — útil no bootstrap inicial: a
+#     primeira vez que este workflow roda, os repositórios ECR estão vazios
+#     e nenhum push anterior gerou uma imagem — rode uma vez com "all" para
+#     popular todos antes de esperar que pushes incrementais bastem).
 #
 # Pré-requisitos antes do primeiro run real:
 #
@@ -48,11 +54,13 @@ name: Deploy (ECS Fargate)
 # docker-compose.yml e specs/01-edge-agent-spec.md).
 
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - 'services/**'
-      - 'infra/terraform/platform/**'
+  # Desligado por enquanto — descomentar quando estiver pronto pra deploy
+  # automático de verdade (ver comentário acima). Até lá, só workflow_dispatch.
+  # push:
+  #   branches: [ main ]
+  #   paths:
+  #     - 'services/**'
+  #     - 'infra/terraform/platform/**'
   workflow_dispatch:
     inputs:
       service:
