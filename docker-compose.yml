@@ -242,6 +242,37 @@ services:
       event-ingestion-service:
         condition: service_started
 
+  dashboard:
+    build: ./services/dashboard
+    ports: [ "3000:8080" ]
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:8080
+      CAMERA_MANAGEMENT_SERVICE_URL: http://camera-management-service:8080
+      ANALYTICS_API_SERVICE_URL: http://analytics-api-service:8080
+      CORRELATION_ENRICHMENT_SERVICE_URL: http://correlation-enrichment-service:8080
+      ALERTING_SERVICE_URL: http://alerting-service:8080
+      DEVICE_FLEET_SERVICE_URL: http://device-fleet-service:8080
+      AUDIT_COMPLIANCE_SERVICE_URL: http://audit-compliance-service:8080
+      # Sem HTTPS neste compose local — só aqui o cookie de sessão abre mão de
+      # Secure. Em produção (RNF02 do dashboard spec) isso é obrigatório e nunca
+      # deve ser setado como false (exige domínio + ACM no ALB primeiro).
+      COOKIE_SECURE: "false"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      camera-management-service:
+        condition: service_started
+      analytics-api-service:
+        condition: service_started
+      correlation-enrichment-service:
+        condition: service_started
+      alerting-service:
+        condition: service_started
+      device-fleet-service:
+        condition: service_started
+      audit-compliance-service:
+        condition: service_started
+
   # edge-agent roda no gateway físico, não neste compose de desenvolvimento cloud.
   # Para simular localmente, ver services/edge-agent/README.md — a imagem existe
   # (services/edge-agent/Dockerfile) mas exige um config.yaml real (câmera RTSP,

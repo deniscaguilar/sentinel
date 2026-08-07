@@ -19,6 +19,14 @@ services/edge-agent/.ruff_cache/
 __pycache__/
 *.pyc
 
+# Node / Next.js (dashboard)
+services/dashboard/node_modules/
+services/dashboard/.next/
+services/dashboard/out/
+services/dashboard/*.tsbuildinfo
+services/dashboard/next-env.d.ts
+npm-debug.log*
+
 # Chaves geradas em runtime (RSA do auth-service, cache local de chave pública
 # dos demais serviços) — nunca commitar material de chave
 **/keys/
