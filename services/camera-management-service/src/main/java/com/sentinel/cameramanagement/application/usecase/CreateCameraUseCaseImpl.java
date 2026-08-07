@@ -24,10 +24,10 @@ public class CreateCameraUseCaseImpl implements CreateCameraUseCase {
     }
 
     @Override
-    public Camera createCamera(UUID siteId, String model, String rtspUrl, String zones) {
-        if (!siteRepository.existsById(siteId)) {
-            throw new SiteNotFoundException(siteId);
-        }
+    public Camera createCamera(UUID siteId, String model, String rtspUrl, String zones, UUID tenantId) {
+        siteRepository.findById(siteId)
+                .filter(site -> site.tenantId().equals(tenantId))
+                .orElseThrow(() -> new SiteNotFoundException(siteId));
 
         Camera camera = new Camera(
                 UUID.randomUUID(),
@@ -36,7 +36,8 @@ public class CreateCameraUseCaseImpl implements CreateCameraUseCase {
                 rtspUrl,
                 CameraStatus.ATIVA,
                 zones == null ? "[]" : zones,
-                clock.instant());
+                clock.instant(),
+                tenantId);
 
         return cameraRepository.save(camera);
     }

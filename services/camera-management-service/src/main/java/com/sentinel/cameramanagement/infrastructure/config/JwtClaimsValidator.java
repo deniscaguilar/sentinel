@@ -16,6 +16,7 @@ import java.util.Optional;
 public class JwtClaimsValidator {
 
     private static final String CLAIM_ROLE = "role";
+    private static final String CLAIM_TENANT_ID = "tenant_id";
 
     private final AuthServicePublicKeyProvider publicKeyProvider;
     private final Clock clock;
@@ -45,5 +46,9 @@ public class JwtClaimsValidator {
 
     public static String roleClaim(Claims claims) {
         return claims.get(CLAIM_ROLE, String.class);
+    }
+
+    public static String tenantIdClaim(Claims claims) {
+        return claims.get(CLAIM_TENANT_ID, String.class);
     }
 }

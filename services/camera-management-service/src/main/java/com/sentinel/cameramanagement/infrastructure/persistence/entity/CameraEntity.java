@@ -42,6 +42,9 @@ public class CameraEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "tenant_id", nullable = false)
+    private UUID tenantId;
+
     protected CameraEntity() {
     }
 
@@ -52,7 +55,8 @@ public class CameraEntity {
             String rtspUrl,
             CameraStatus status,
             String zones,
-            Instant createdAt) {
+            Instant createdAt,
+            UUID tenantId) {
         this.id = id;
         this.siteId = siteId;
         this.model = model;
@@ -60,6 +64,7 @@ public class CameraEntity {
         this.status = status;
         this.zones = zones;
         this.createdAt = createdAt;
+        this.tenantId = tenantId;
     }
 
     public UUID getId() {
@@ -88,5 +93,9 @@ public class CameraEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public UUID getTenantId() {
+        return tenantId;
     }
 }

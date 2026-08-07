@@ -33,11 +33,12 @@ class ListUsersUseCaseImplTest {
 
     @Test
     void wrapsRepositoryDataIntoPagedResult() {
-        User user = new User(UUID.randomUUID(), "a@b.com", "hash", Role.OPERADOR, true, Instant.now());
-        when(userRepository.findAll(0, 20)).thenReturn(List.of(user));
-        when(userRepository.count()).thenReturn(1L);
+        UUID tenantId = UUID.randomUUID();
+        User user = new User(UUID.randomUUID(), "a@b.com", "hash", Role.OPERADOR, true, Instant.now(), tenantId);
+        when(userRepository.findAllByTenant(tenantId, 0, 20)).thenReturn(List.of(user));
+        when(userRepository.countByTenant(tenantId)).thenReturn(1L);
 
-        PagedResult<User> result = listUsersUseCase.listUsers(0, 20);
+        PagedResult<User> result = listUsersUseCase.listUsers(tenantId, 0, 20);
 
         assertThat(result.content()).containsExactly(user);
         assertThat(result.page()).isZero();

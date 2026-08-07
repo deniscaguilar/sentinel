@@ -31,7 +31,8 @@ public class UpdateGatewayUseCaseImpl implements UpdateGatewayUseCase {
         validateCamerasExist(cameraIds);
 
         Gateway updated = new Gateway(
-                existing.id(), existing.siteId(), modelVersion, clock.instant(), Set.copyOf(cameraIds));
+                existing.id(), existing.siteId(), modelVersion, clock.instant(), Set.copyOf(cameraIds),
+                existing.tenantId());
 
         return gatewayRepository.save(updated);
     }

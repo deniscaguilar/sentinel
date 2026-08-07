@@ -67,10 +67,13 @@ class GatewayRepositoryAdapter implements GatewayRepositoryPort {
     }
 
     private static GatewayEntity toEntity(Gateway gateway) {
-        return new GatewayEntity(gateway.id(), gateway.siteId(), gateway.modelVersion(), gateway.lastSeenAt());
+        return new GatewayEntity(
+                gateway.id(), gateway.siteId(), gateway.modelVersion(), gateway.lastSeenAt(), gateway.tenantId());
     }
 
     private static Gateway toDomain(GatewayEntity entity, Set<UUID> cameraIds) {
-        return new Gateway(entity.getId(), entity.getSiteId(), entity.getModelVersion(), entity.getLastSeenAt(), cameraIds);
+        return new Gateway(
+                entity.getId(), entity.getSiteId(), entity.getModelVersion(), entity.getLastSeenAt(), cameraIds,
+                entity.getTenantId());
     }
 }

@@ -50,10 +50,13 @@ class SiteRepositoryAdapter implements SiteRepositoryPort {
     }
 
     private static SiteEntity toEntity(Site site) {
-        return new SiteEntity(site.id(), site.name(), site.address(), site.status(), site.createdAt());
+        return new SiteEntity(
+                site.id(), site.name(), site.address(), site.status(), site.createdAt(), site.tenantId());
     }
 
     private static Site toDomain(SiteEntity entity) {
-        return new Site(entity.getId(), entity.getName(), entity.getAddress(), entity.getStatus(), entity.getCreatedAt());
+        return new Site(
+                entity.getId(), entity.getName(), entity.getAddress(), entity.getStatus(), entity.getCreatedAt(),
+                entity.getTenantId());
     }
 }

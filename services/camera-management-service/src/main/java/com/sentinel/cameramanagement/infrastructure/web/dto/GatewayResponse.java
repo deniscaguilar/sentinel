@@ -11,10 +11,12 @@ public record GatewayResponse(
         UUID siteId,
         String modelVersion,
         Instant lastSeenAt,
-        Set<UUID> cameraIds) {
+        Set<UUID> cameraIds,
+        UUID tenantId) {
 
     public static GatewayResponse from(Gateway gateway) {
         return new GatewayResponse(
-                gateway.id(), gateway.siteId(), gateway.modelVersion(), gateway.lastSeenAt(), gateway.cameraIds());
+                gateway.id(), gateway.siteId(), gateway.modelVersion(), gateway.lastSeenAt(), gateway.cameraIds(),
+                gateway.tenantId());
     }
 }

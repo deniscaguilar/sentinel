@@ -3,6 +3,7 @@ package com.sentinel.auth.infrastructure.web.controller;
 import com.sentinel.auth.application.port.in.ChangeUserRoleUseCase;
 import com.sentinel.auth.application.port.in.CreateUserUseCase;
 import com.sentinel.auth.application.port.in.ListUsersUseCase;
+import com.sentinel.auth.infrastructure.config.AuthenticatedUser;
 import com.sentinel.auth.infrastructure.web.dto.CreateUserRequest;
 import com.sentinel.auth.infrastructure.web.dto.PagedResponse;
 import com.sentinel.auth.infrastructure.web.dto.UpdateUserRoleRequest;
@@ -48,18 +49,20 @@ public class UserController {
     public PagedResponse<UserResponse> listUsers(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
-        return PagedResponse.from(listUsersUseCase.listUsers(page, size), UserResponse::from);
+        return PagedResponse.from(
+                listUsersUseCase.listUsers(AuthenticatedUser.current().tenantId(), page, size), UserResponse::from);
     }
 
     @PostMapping
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
-        UserResponse created = UserResponse.from(
-                createUserUseCase.createUser(request.email(), request.password(), request.role()));
+        UserResponse created = UserResponse.from(createUserUseCase.createUser(
+                request.email(), request.password(), request.role(), AuthenticatedUser.current().tenantId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PatchMapping("/{id}/role")
     public UserResponse changeRole(@PathVariable UUID id, @Valid @RequestBody UpdateUserRoleRequest request) {
-        return UserResponse.from(changeUserRoleUseCase.changeRole(id, request.role()));
+        return UserResponse.from(
+                changeUserRoleUseCase.changeRole(AuthenticatedUser.current().tenantId(), id, request.role()));
     }
 }

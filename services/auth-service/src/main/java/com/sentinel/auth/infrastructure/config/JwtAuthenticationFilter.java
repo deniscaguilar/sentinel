@@ -16,6 +16,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Valida o JWT localmente via chave pública (RF03/RNF02) e popula o
@@ -48,7 +49,10 @@ class JwtAuthenticationFilter extends OncePerRequestFilter {
             Claims claims = jwtTokenService.validate(token);
             String role = JwtTokenService.roleClaim(claims);
             List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(ROLE_PREFIX + role));
-            var authentication = new UsernamePasswordAuthenticationToken(claims.getSubject(), null, authorities);
+            AuthenticatedUser principal = new AuthenticatedUser(
+                    UUID.fromString(claims.getSubject()),
+                    UUID.fromString(JwtTokenService.tenantIdClaim(claims)));
+            var authentication = new UsernamePasswordAuthenticationToken(principal, null, authorities);
             SecurityContextHolder.getContext().setAuthentication(authentication);
         } catch (JwtException | IllegalArgumentException e) {
             SecurityContextHolder.clearContext();

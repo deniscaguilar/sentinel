@@ -13,7 +13,8 @@ public record CameraResponse(
         String rtspUrl,
         CameraStatus status,
         String zones,
-        Instant createdAt) {
+        Instant createdAt,
+        UUID tenantId) {
 
     public static CameraResponse from(Camera camera) {
         return new CameraResponse(
@@ -23,6 +24,7 @@ public record CameraResponse(
                 camera.rtspUrl(),
                 camera.status(),
                 camera.zones(),
-                camera.createdAt());
+                camera.createdAt(),
+                camera.tenantId());
     }
 }

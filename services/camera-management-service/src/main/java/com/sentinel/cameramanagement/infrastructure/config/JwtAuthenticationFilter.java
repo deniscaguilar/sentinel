@@ -16,6 +16,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Valida o JWT localmente via chave pública do auth-service e popula o
@@ -52,7 +53,10 @@ class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String role = JwtClaimsValidator.roleClaim(claims.get());
         List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(ROLE_PREFIX + role));
-        var authentication = new UsernamePasswordAuthenticationToken(claims.get().getSubject(), null, authorities);
+        AuthenticatedUser principal = new AuthenticatedUser(
+                UUID.fromString(claims.get().getSubject()),
+                UUID.fromString(JwtClaimsValidator.tenantIdClaim(claims.get())));
+        var authentication = new UsernamePasswordAuthenticationToken(principal, null, authorities);
         SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 }

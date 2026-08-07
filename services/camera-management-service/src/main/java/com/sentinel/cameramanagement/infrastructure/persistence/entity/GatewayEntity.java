@@ -24,14 +24,18 @@ public class GatewayEntity {
     @Column(name = "last_seen_at")
     private Instant lastSeenAt;
 
+    @Column(name = "tenant_id", nullable = false)
+    private UUID tenantId;
+
     protected GatewayEntity() {
     }
 
-    public GatewayEntity(UUID id, UUID siteId, String modelVersion, Instant lastSeenAt) {
+    public GatewayEntity(UUID id, UUID siteId, String modelVersion, Instant lastSeenAt, UUID tenantId) {
         this.id = id;
         this.siteId = siteId;
         this.modelVersion = modelVersion;
         this.lastSeenAt = lastSeenAt;
+        this.tenantId = tenantId;
     }
 
     public UUID getId() {
@@ -48,5 +52,9 @@ public class GatewayEntity {
 
     public Instant getLastSeenAt() {
         return lastSeenAt;
+    }
+
+    public UUID getTenantId() {
+        return tenantId;
     }
 }

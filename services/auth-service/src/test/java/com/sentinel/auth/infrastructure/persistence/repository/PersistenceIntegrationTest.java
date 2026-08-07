@@ -51,20 +51,21 @@ class PersistenceIntegrationTest {
     @Test
     void savesAndReloadsUserByEmail() {
         User user = new User(UUID.randomUUID(), "persist@sentinel.local", "hash", Role.OPERADOR, true,
-                Instant.now().truncatedTo(ChronoUnit.MICROS));
+                Instant.now().truncatedTo(ChronoUnit.MICROS), UUID.randomUUID());
 
         userRepository.save(user);
 
         Optional<User> reloaded = userRepository.findByEmail("persist@sentinel.local");
         assertThat(reloaded).isPresent();
         assertThat(reloaded.get().role()).isEqualTo(Role.OPERADOR);
+        assertThat(reloaded.get().tenantId()).isEqualTo(user.tenantId());
         assertThat(userRepository.existsByEmail("persist@sentinel.local")).isTrue();
     }
 
     @Test
     void savesAndReloadsRefreshTokenByHash() {
         User user = new User(UUID.randomUUID(), "refresh-owner@sentinel.local", "hash", Role.ADMIN, true,
-                Instant.now().truncatedTo(ChronoUnit.MICROS));
+                Instant.now().truncatedTo(ChronoUnit.MICROS), UUID.randomUUID());
         userRepository.save(user);
 
         RefreshToken token = new RefreshToken(UUID.randomUUID(), user.id(), "unique-hash-value",
@@ -78,15 +79,18 @@ class PersistenceIntegrationTest {
     }
 
     @Test
-    void listsUsersWithPagination() {
+    void listsUsersWithPaginationScopedByTenant() {
+        UUID tenantId = UUID.randomUUID();
         for (int i = 0; i < 3; i++) {
             userRepository.save(new User(UUID.randomUUID(), "page" + i + "@sentinel.local", "hash",
-                    Role.VISUALIZADOR, true, Instant.now().truncatedTo(ChronoUnit.MICROS)));
+                    Role.VISUALIZADOR, true, Instant.now().truncatedTo(ChronoUnit.MICROS), tenantId));
         }
+        userRepository.save(new User(UUID.randomUUID(), "other-tenant@sentinel.local", "hash",
+                Role.VISUALIZADOR, true, Instant.now().truncatedTo(ChronoUnit.MICROS), UUID.randomUUID()));
 
-        List<User> firstPage = userRepository.findAll(0, 2);
+        List<User> firstPage = userRepository.findAllByTenant(tenantId, 0, 2);
 
         assertThat(firstPage).hasSize(2);
-        assertThat(userRepository.count()).isGreaterThanOrEqualTo(3);
+        assertThat(userRepository.countByTenant(tenantId)).isEqualTo(3);
     }
 }

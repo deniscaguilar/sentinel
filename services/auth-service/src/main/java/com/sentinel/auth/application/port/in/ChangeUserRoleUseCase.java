@@ -9,7 +9,8 @@ import java.util.UUID;
 public interface ChangeUserRoleUseCase {
 
     /**
-     * @throws UserNotFoundException se o usuário não existir
+     * @throws UserNotFoundException se o usuário não existir ou pertencer a
+     *                                outro tenant
      */
-    User changeRole(UUID userId, Role newRole);
+    User changeRole(UUID tenantId, UUID userId, Role newRole);
 }

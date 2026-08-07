@@ -56,7 +56,8 @@ class RefreshTokenUseCaseImplTest {
         AuthTokenFactory authTokenFactory = new AuthTokenFactory(
                 tokenIssuer, refreshTokenRepository, Duration.ofDays(7), clock);
         refreshTokenUseCase = new RefreshTokenUseCaseImpl(refreshTokenRepository, userRepository, authTokenFactory, clock);
-        activeUser = new User(UUID.randomUUID(), "user@sentinel.local", "hashed", Role.OPERADOR, true, NOW);
+        activeUser = new User(UUID.randomUUID(), "user@sentinel.local", "hashed", Role.OPERADOR, true, NOW,
+                UUID.randomUUID());
     }
 
     @Test

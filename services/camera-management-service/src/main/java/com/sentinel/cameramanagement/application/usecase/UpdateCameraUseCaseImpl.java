@@ -27,7 +27,8 @@ public class UpdateCameraUseCaseImpl implements UpdateCameraUseCase {
                 rtspUrl,
                 existing.status(),
                 zones == null ? existing.zones() : zones,
-                existing.createdAt());
+                existing.createdAt(),
+                existing.tenantId());
 
         return cameraRepository.save(updated);
     }

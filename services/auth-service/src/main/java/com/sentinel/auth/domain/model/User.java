@@ -9,7 +9,8 @@ public record User(
         String passwordHash,
         Role role,
         boolean active,
-        Instant createdAt) {
+        Instant createdAt,
+        UUID tenantId) {
 
     public User {
         if (email == null || email.isBlank()) {
@@ -21,10 +22,13 @@ public record User(
         if (role == null) {
             throw new IllegalArgumentException("role não pode ser nulo");
         }
+        if (tenantId == null) {
+            throw new IllegalArgumentException("tenantId não pode ser nulo");
+        }
     }
 
     public User withRole(Role newRole) {
-        return new User(id, email, passwordHash, newRole, active, createdAt);
+        return new User(id, email, passwordHash, newRole, active, createdAt, tenantId);
     }
 
     public boolean canAuthenticate() {

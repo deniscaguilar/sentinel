@@ -23,7 +23,7 @@ public class CreateUserUseCaseImpl implements CreateUserUseCase {
     }
 
     @Override
-    public User createUser(String email, String rawPassword, Role role) {
+    public User createUser(String email, String rawPassword, Role role, UUID tenantId) {
         if (userRepository.existsByEmail(email)) {
             throw new UserAlreadyExistsException(email);
         }
@@ -34,7 +34,8 @@ public class CreateUserUseCaseImpl implements CreateUserUseCase {
                 passwordHasher.hash(rawPassword),
                 role,
                 true,
-                clock.instant());
+                clock.instant(),
+                tenantId);
 
         return userRepository.save(user);
     }

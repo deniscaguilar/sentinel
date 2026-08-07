@@ -29,13 +29,15 @@ class JwtTokenServiceTest {
         RsaKeyProvider keyProvider = keyProvider(tempDir);
         JwtProperties properties = jwtProperties();
         JwtTokenService jwtTokenService = new JwtTokenService(keyProvider, properties, Clock.fixed(NOW, ZoneOffset.UTC));
-        User user = new User(UUID.randomUUID(), "admin@sentinel.local", "hash", Role.ADMIN, true, NOW);
+        User user = new User(UUID.randomUUID(), "admin@sentinel.local", "hash", Role.ADMIN, true, NOW,
+                UUID.randomUUID());
 
         IssuedToken issued = jwtTokenService.issueAccessToken(user);
         Claims claims = jwtTokenService.validate(issued.token());
 
         assertThat(claims.getSubject()).isEqualTo(user.id().toString());
         assertThat(JwtTokenService.roleClaim(claims)).isEqualTo("ADMIN");
+        assertThat(JwtTokenService.tenantIdClaim(claims)).isEqualTo(user.tenantId().toString());
         assertThat(issued.expiresAt()).isEqualTo(NOW.plus(properties.accessTokenTtl()));
     }
 
@@ -43,7 +45,8 @@ class JwtTokenServiceTest {
     void rejectsExpiredToken(@TempDir Path tempDir) {
         RsaKeyProvider keyProvider = keyProvider(tempDir);
         JwtProperties properties = jwtProperties();
-        User user = new User(UUID.randomUUID(), "admin@sentinel.local", "hash", Role.ADMIN, true, NOW);
+        User user = new User(UUID.randomUUID(), "admin@sentinel.local", "hash", Role.ADMIN, true, NOW,
+                UUID.randomUUID());
 
         JwtTokenService issuer = new JwtTokenService(keyProvider, properties, Clock.fixed(NOW, ZoneOffset.UTC));
         String token = issuer.issueAccessToken(user).token();

@@ -25,6 +25,7 @@ public class JwtTokenService implements TokenIssuerPort {
     private static final String ISSUER = "sentinel-auth-service";
     private static final String CLAIM_ROLE = "role";
     private static final String CLAIM_EMAIL = "email";
+    private static final String CLAIM_TENANT_ID = "tenant_id";
 
     private final RsaKeyProvider keyProvider;
     private final JwtProperties jwtProperties;
@@ -46,6 +47,7 @@ public class JwtTokenService implements TokenIssuerPort {
                 .subject(user.id().toString())
                 .claim(CLAIM_EMAIL, user.email())
                 .claim(CLAIM_ROLE, user.role().name())
+                .claim(CLAIM_TENANT_ID, user.tenantId().toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiresAt))
                 .signWith(keyProvider.privateKey(), Jwts.SIG.RS256)
@@ -69,5 +71,9 @@ public class JwtTokenService implements TokenIssuerPort {
 
     public static String roleClaim(Claims claims) {
         return claims.get(CLAIM_ROLE, String.class);
+    }
+
+    public static String tenantIdClaim(Claims claims) {
+        return claims.get(CLAIM_TENANT_ID, String.class);
     }
 }

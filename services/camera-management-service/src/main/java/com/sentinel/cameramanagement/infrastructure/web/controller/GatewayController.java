@@ -4,6 +4,7 @@ import com.sentinel.cameramanagement.application.port.in.CreateGatewayUseCase;
 import com.sentinel.cameramanagement.application.port.in.GetGatewayUseCase;
 import com.sentinel.cameramanagement.application.port.in.ListGatewaysUseCase;
 import com.sentinel.cameramanagement.application.port.in.UpdateGatewayUseCase;
+import com.sentinel.cameramanagement.infrastructure.config.AuthenticatedUser;
 import com.sentinel.cameramanagement.infrastructure.web.dto.CreateGatewayRequest;
 import com.sentinel.cameramanagement.infrastructure.web.dto.GatewayResponse;
 import com.sentinel.cameramanagement.infrastructure.web.dto.PagedResponse;
@@ -51,7 +52,8 @@ public class GatewayController {
     @PostMapping
     public ResponseEntity<GatewayResponse> create(@Valid @RequestBody CreateGatewayRequest request) {
         GatewayResponse response = GatewayResponse.from(createGatewayUseCase.createGateway(
-                request.siteId(), request.modelVersion(), cameraIdsOrEmpty(request.cameraIds())));
+                request.siteId(), request.modelVersion(), cameraIdsOrEmpty(request.cameraIds()),
+                AuthenticatedUser.current().tenantId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

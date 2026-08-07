@@ -43,16 +43,16 @@ class UserRepositoryAdapter implements UserRepositoryPort {
     }
 
     @Override
-    public List<User> findAll(int page, int size) {
+    public List<User> findAllByTenant(UUID tenantId, int page, int size) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by("createdAt").ascending());
-        return jpaRepository.findAll(pageRequest).stream()
+        return jpaRepository.findAllByTenantId(tenantId, pageRequest).stream()
                 .map(UserRepositoryAdapter::toDomain)
                 .toList();
     }
 
     @Override
-    public long count() {
-        return jpaRepository.count();
+    public long countByTenant(UUID tenantId) {
+        return jpaRepository.countByTenantId(tenantId);
     }
 
     private static UserEntity toEntity(User user) {
@@ -62,7 +62,8 @@ class UserRepositoryAdapter implements UserRepositoryPort {
                 user.passwordHash(),
                 user.role(),
                 user.active(),
-                user.createdAt());
+                user.createdAt(),
+                user.tenantId());
     }
 
     private static User toDomain(UserEntity entity) {
@@ -72,6 +73,7 @@ class UserRepositoryAdapter implements UserRepositoryPort {
                 entity.getPasswordHash(),
                 entity.getRole(),
                 entity.isActive(),
-                entity.getCreatedAt());
+                entity.getCreatedAt(),
+                entity.getTenantId());
     }
 }

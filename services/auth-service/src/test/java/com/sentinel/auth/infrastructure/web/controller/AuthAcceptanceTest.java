@@ -27,6 +27,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.nio.file.Path;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,6 +45,7 @@ class AuthAcceptanceTest {
     static Path tempKeysDir;
 
     private static int userCounter = 0;
+    private static final UUID TENANT_ID = UUID.randomUUID();
 
     @DynamicPropertySource
     static void overrideProperties(DynamicPropertyRegistry registry) {
@@ -62,7 +64,7 @@ class AuthAcceptanceTest {
     @Test
     void loginFuncionalParaUsuarioDoPiloto() {
         String email = uniqueEmail("admin");
-        createUserUseCase.createUser(email, "SenhaForte123", Role.ADMIN);
+        createUserUseCase.createUser(email, "SenhaForte123", Role.ADMIN, TENANT_ID);
 
         ResponseEntity<AuthTokensResponse> response = restTemplate.postForEntity(
                 "/api/v1/auth/login", new LoginRequest(email, "SenhaForte123"), AuthTokensResponse.class);
@@ -84,7 +86,7 @@ class AuthAcceptanceTest {
     @Test
     void visualizadorNaoConsegueCriarUsuario() {
         String email = uniqueEmail("viewer");
-        createUserUseCase.createUser(email, "SenhaForte123", Role.VISUALIZADOR);
+        createUserUseCase.createUser(email, "SenhaForte123", Role.VISUALIZADOR, TENANT_ID);
         AuthTokensResponse tokens = login(email, "SenhaForte123");
 
         HttpEntity<CreateUserRequest> request = authenticatedRequest(
@@ -98,7 +100,7 @@ class AuthAcceptanceTest {
     @Test
     void adminConsegueCriarUsuario() {
         String email = uniqueEmail("admin2");
-        createUserUseCase.createUser(email, "SenhaForte123", Role.ADMIN);
+        createUserUseCase.createUser(email, "SenhaForte123", Role.ADMIN, TENANT_ID);
         AuthTokensResponse tokens = login(email, "SenhaForte123");
 
         HttpEntity<CreateUserRequest> request = authenticatedRequest(
@@ -129,7 +131,7 @@ class AuthAcceptanceTest {
     @Test
     void refreshRotacionaTokenERevogaOAntigo() {
         String email = uniqueEmail("refresh");
-        createUserUseCase.createUser(email, "SenhaForte123", Role.OPERADOR);
+        createUserUseCase.createUser(email, "SenhaForte123", Role.OPERADOR, TENANT_ID);
         AuthTokensResponse original = login(email, "SenhaForte123");
 
         ResponseEntity<AuthTokensResponse> refreshed = restTemplate.postForEntity(
@@ -147,7 +149,7 @@ class AuthAcceptanceTest {
     @Test
     void logoutRevogaRefreshToken() {
         String email = uniqueEmail("logout");
-        createUserUseCase.createUser(email, "SenhaForte123", Role.OPERADOR);
+        createUserUseCase.createUser(email, "SenhaForte123", Role.OPERADOR, TENANT_ID);
         AuthTokensResponse tokens = login(email, "SenhaForte123");
 
         ResponseEntity<Void> logoutResponse = restTemplate.postForEntity(

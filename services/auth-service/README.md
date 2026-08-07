@@ -48,17 +48,35 @@ existirem. Isso é conveniente para desenvolvimento/piloto (instância única),
 mas em produção as chaves devem ser persistentes e fornecidas via configuração
 — não geradas a cada deploy.
 
-## Bootstrap do primeiro usuário admin
+## Multi-tenant (leve)
+
+Cada usuário pertence a um `tenant_id` (RF04 estendido — ver
+`specs/progress.md`, decisão "multi-tenant leve"). O JWT emitido no login
+carrega o claim `tenant_id`, e todos os endpoints de `/api/v1/users` operam
+apenas sobre usuários do tenant do chamador (`AuthenticatedUser.current()`,
+extraído do próprio JWT — nunca aceito como parâmetro do cliente). Não há
+CRUD de tenant nesta fase: a tabela `auth.tenants` existe só para dar
+nome/identidade ao id (sem FK enforced a partir de `auth.users`) e é
+populada manualmente, junto com o bootstrap do primeiro admin abaixo.
+
+## Bootstrap do primeiro tenant e usuário admin
 
 Todos os endpoints de `/api/v1/users` exigem role `admin` (RF04), então não há
 como criar o primeiro usuário via API — é necessário inserir manualmente no
-banco. Gere um hash bcrypt (ex.: via `htpasswd -bnBC 10 "" 'senha' | tr -d ':\n'`
-ou qualquer utilitário bcrypt) e insira diretamente:
+banco, junto com o tenant ao qual ele pertence. Gere um hash bcrypt (ex.: via
+`htpasswd -bnBC 10 "" 'senha' | tr -d ':\n'` ou qualquer utilitário bcrypt) e
+insira diretamente:
 
 ```sql
-INSERT INTO auth.users (id, email, password_hash, role, active, created_at)
-VALUES (gen_random_uuid(), 'admin@sentinel.local', '<hash-bcrypt>', 'ADMIN', true, now());
+INSERT INTO auth.tenants (id, name, created_at)
+VALUES ('11111111-1111-1111-1111-111111111111', 'Cliente Piloto', now());
+
+INSERT INTO auth.users (id, email, password_hash, role, active, created_at, tenant_id)
+VALUES (gen_random_uuid(), 'admin@sentinel.local', '<hash-bcrypt>', 'ADMIN', true, now(),
+        '11111111-1111-1111-1111-111111111111');
 ```
 
-Este é o único usuário que precisa ser criado assim — os demais podem ser
-criados pelo próprio admin via `POST /api/v1/users`.
+Este é o único usuário (e tenant) que precisa ser criado assim — os demais
+usuários do mesmo tenant podem ser criados pelo próprio admin via
+`POST /api/v1/users`. Um segundo cliente é outro par tenant+admin inserido do
+mesmo jeito, com outro `id` de tenant.

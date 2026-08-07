@@ -57,7 +57,8 @@ class CameraRepositoryAdapter implements CameraRepositoryPort {
                 camera.rtspUrl(),
                 camera.status(),
                 camera.zones(),
-                camera.createdAt());
+                camera.createdAt(),
+                camera.tenantId());
     }
 
     private static Camera toDomain(CameraEntity entity) {
@@ -68,6 +69,7 @@ class CameraRepositoryAdapter implements CameraRepositoryPort {
                 entity.getRtspUrl(),
                 entity.getStatus(),
                 entity.getZones(),
-                entity.getCreatedAt());
+                entity.getCreatedAt(),
+                entity.getTenantId());
     }
 }

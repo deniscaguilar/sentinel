@@ -41,7 +41,8 @@ class UpdateCameraStatusUseCaseImplTest {
     void registraHistoricoAoMudarStatus() {
         UUID cameraId = UUID.randomUUID();
         Camera existing = new Camera(
-                cameraId, UUID.randomUUID(), "VIP 3230", "rtsp://cam", CameraStatus.ATIVA, "[]", Instant.now());
+                cameraId, UUID.randomUUID(), "VIP 3230", "rtsp://cam", CameraStatus.ATIVA, "[]", Instant.now(),
+                UUID.randomUUID());
         when(cameraRepository.findById(cameraId)).thenReturn(Optional.of(existing));
         when(cameraRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 

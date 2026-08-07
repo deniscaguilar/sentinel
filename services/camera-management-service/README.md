@@ -36,3 +36,27 @@ a regra de dependência completa e as convenções de Clean Code aplicadas.
 mvn spring-boot:run
 mvn test
 ```
+
+## Multi-tenant (leve)
+
+`sites`, `cameras` e `gateways` têm `tenant_id` (ver `specs/progress.md`,
+decisão "multi-tenant leve"). Ele é sempre atribuído a partir do claim
+`tenant_id` do JWT de quem chama — nunca aceito como campo do request body:
+
+- `POST /api/v1/sites` grava o site com o `tenant_id` do criador.
+- `POST /api/v1/cameras` e `POST /api/v1/gateways` verificam que o `site_id`
+  informado pertence ao mesmo tenant do chamador (senão, 404 — mesmo
+  comportamento de um site inexistente) e denormalizam o `tenant_id` do site
+  na câmera/gateway criado.
+
+**Leituras (`GET`) permanecem públicas e não filtradas por tenant nesta
+fase** — isolamento por tenant para exibição (ex.: dashboard mostrando só os
+sites de um cliente) é responsabilidade da camada de agregação
+(`analytics-api-service`/dashboard), que já recebe `tenantId` em
+`SiteResponse`/`CameraResponse`/`GatewayResponse` para fazer esse filtro.
+Isso é proposital: os dois únicos consumidores de leitura entre serviços hoje
+(`event-ingestion-service` em `/cameras/{id}/validate` e
+`device-fleet-service` em `/gateways/{id}`) chamam sem JWT, e exigir
+autenticação nessas leituras quebraria os dois fluxos sem trazer isolamento
+real (todo o resto já é público). Endpoints de atualização (`PUT`/`PATCH`)
+também não verificam o tenant do registro afetado, pelo mesmo motivo.

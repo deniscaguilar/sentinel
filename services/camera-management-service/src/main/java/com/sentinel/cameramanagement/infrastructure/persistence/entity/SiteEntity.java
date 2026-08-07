@@ -31,15 +31,19 @@ public class SiteEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "tenant_id", nullable = false)
+    private UUID tenantId;
+
     protected SiteEntity() {
     }
 
-    public SiteEntity(UUID id, String name, String address, SiteStatus status, Instant createdAt) {
+    public SiteEntity(UUID id, String name, String address, SiteStatus status, Instant createdAt, UUID tenantId) {
         this.id = id;
         this.name = name;
         this.address = address;
         this.status = status;
         this.createdAt = createdAt;
+        this.tenantId = tenantId;
     }
 
     public UUID getId() {
@@ -60,5 +64,9 @@ public class SiteEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public UUID getTenantId() {
+        return tenantId;
     }
 }

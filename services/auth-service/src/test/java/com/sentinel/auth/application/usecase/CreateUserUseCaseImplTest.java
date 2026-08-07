@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,26 +40,30 @@ class CreateUserUseCaseImplTest {
         createUserUseCase = new CreateUserUseCaseImpl(userRepository, passwordHasher, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
+    private static final UUID TENANT_ID = UUID.randomUUID();
+
     @Test
     void createsActiveUserWithHashedPassword() {
         when(userRepository.existsByEmail("new@sentinel.local")).thenReturn(false);
         when(passwordHasher.hash("raw-password")).thenReturn("bcrypt-hash");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        User created = createUserUseCase.createUser("new@sentinel.local", "raw-password", Role.OPERADOR);
+        User created = createUserUseCase.createUser("new@sentinel.local", "raw-password", Role.OPERADOR, TENANT_ID);
 
         assertThat(created.email()).isEqualTo("new@sentinel.local");
         assertThat(created.passwordHash()).isEqualTo("bcrypt-hash");
         assertThat(created.role()).isEqualTo(Role.OPERADOR);
         assertThat(created.active()).isTrue();
         assertThat(created.createdAt()).isEqualTo(NOW);
+        assertThat(created.tenantId()).isEqualTo(TENANT_ID);
     }
 
     @Test
     void rejectsDuplicateEmail() {
         when(userRepository.existsByEmail("existing@sentinel.local")).thenReturn(true);
 
-        assertThatThrownBy(() -> createUserUseCase.createUser("existing@sentinel.local", "raw-password", Role.ADMIN))
+        assertThatThrownBy(() -> createUserUseCase.createUser(
+                "existing@sentinel.local", "raw-password", Role.ADMIN, TENANT_ID))
                 .isInstanceOf(UserAlreadyExistsException.class);
     }
 
@@ -69,7 +74,7 @@ class CreateUserUseCaseImplTest {
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         when(userRepository.save(captor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        createUserUseCase.createUser("new@sentinel.local", "super-secret", Role.VISUALIZADOR);
+        createUserUseCase.createUser("new@sentinel.local", "super-secret", Role.VISUALIZADOR, TENANT_ID);
 
         assertThat(captor.getValue().passwordHash()).isNotEqualTo("super-secret");
     }

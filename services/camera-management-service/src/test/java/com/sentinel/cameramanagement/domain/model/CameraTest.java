@@ -13,7 +13,7 @@ class CameraTest {
     void isActiveApenasQuandoStatusForAtiva() {
         Camera camera = new Camera(
                 UUID.randomUUID(), UUID.randomUUID(), "VIP 3230", "rtsp://cam", CameraStatus.ATIVA, "[]",
-                Instant.now());
+                Instant.now(), UUID.randomUUID());
 
         assertThat(camera.isActive()).isTrue();
         assertThat(camera.withStatus(CameraStatus.INATIVA).isActive()).isFalse();
@@ -25,7 +25,8 @@ class CameraTest {
         UUID id = UUID.randomUUID();
         UUID siteId = UUID.randomUUID();
         Instant createdAt = Instant.now();
-        Camera camera = new Camera(id, siteId, "VIP 3230", "rtsp://cam", CameraStatus.ATIVA, "[]", createdAt);
+        Camera camera = new Camera(id, siteId, "VIP 3230", "rtsp://cam", CameraStatus.ATIVA, "[]", createdAt,
+                UUID.randomUUID());
 
         Camera updated = camera.withStatus(CameraStatus.MANUTENCAO);
 

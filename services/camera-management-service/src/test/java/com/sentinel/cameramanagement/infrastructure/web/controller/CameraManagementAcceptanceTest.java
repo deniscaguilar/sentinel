@@ -61,6 +61,7 @@ class CameraManagementAcceptanceTest {
     static Path tempKeysDir;
 
     private static KeyPair keyPair;
+    private static final UUID TENANT_ID = UUID.randomUUID();
 
     @DynamicPropertySource
     static void overrideProperties(DynamicPropertyRegistry registry) throws NoSuchAlgorithmException, IOException {
@@ -213,6 +214,7 @@ class CameraManagementAcceptanceTest {
         return Jwts.builder()
                 .subject(UUID.randomUUID().toString())
                 .claim("role", role)
+                .claim("tenant_id", TENANT_ID.toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(300)))
                 .signWith(keyPair.getPrivate(), Jwts.SIG.RS256)

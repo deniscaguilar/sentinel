@@ -35,16 +35,22 @@ public class UserEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "tenant_id", nullable = false)
+    private UUID tenantId;
+
     protected UserEntity() {
     }
 
-    public UserEntity(UUID id, String email, String passwordHash, Role role, boolean active, Instant createdAt) {
+    public UserEntity(
+            UUID id, String email, String passwordHash, Role role, boolean active, Instant createdAt,
+            UUID tenantId) {
         this.id = id;
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
         this.active = active;
         this.createdAt = createdAt;
+        this.tenantId = tenantId;
     }
 
     public UUID getId() {
@@ -69,5 +75,9 @@ public class UserEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public UUID getTenantId() {
+        return tenantId;
     }
 }

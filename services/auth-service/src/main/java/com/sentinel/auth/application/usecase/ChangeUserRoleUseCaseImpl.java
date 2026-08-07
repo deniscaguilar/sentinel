@@ -17,8 +17,9 @@ public class ChangeUserRoleUseCaseImpl implements ChangeUserRoleUseCase {
     }
 
     @Override
-    public User changeRole(UUID userId, Role newRole) {
+    public User changeRole(UUID tenantId, UUID userId, Role newRole) {
         User user = userRepository.findById(userId)
+                .filter(found -> found.tenantId().equals(tenantId))
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
         return userRepository.save(user.withRole(newRole));

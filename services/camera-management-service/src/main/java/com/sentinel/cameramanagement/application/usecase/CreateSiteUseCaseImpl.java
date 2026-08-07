@@ -19,8 +19,8 @@ public class CreateSiteUseCaseImpl implements CreateSiteUseCase {
     }
 
     @Override
-    public Site createSite(String name, String address) {
-        Site site = new Site(UUID.randomUUID(), name, address, SiteStatus.ATIVO, clock.instant());
+    public Site createSite(String name, String address, UUID tenantId) {
+        Site site = new Site(UUID.randomUUID(), name, address, SiteStatus.ATIVO, clock.instant(), tenantId);
         return siteRepository.save(site);
     }
 }

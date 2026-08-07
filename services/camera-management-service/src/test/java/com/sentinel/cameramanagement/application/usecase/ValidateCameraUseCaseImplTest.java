@@ -28,7 +28,7 @@ class ValidateCameraUseCaseImplTest {
     void retornaValidoEAtivoParaCameraAtiva() {
         UUID cameraId = UUID.randomUUID();
         Camera camera = new Camera(cameraId, UUID.randomUUID(), "VIP 3230", "rtsp://cam", CameraStatus.ATIVA, "[]",
-                Instant.now());
+                Instant.now(), UUID.randomUUID());
         when(cameraRepository.findById(cameraId)).thenReturn(Optional.of(camera));
 
         CameraValidationResult result = new ValidateCameraUseCaseImpl(cameraRepository).validate(cameraId);
@@ -41,7 +41,7 @@ class ValidateCameraUseCaseImplTest {
     void retornaValidoENaoAtivoParaCameraInativa() {
         UUID cameraId = UUID.randomUUID();
         Camera camera = new Camera(cameraId, UUID.randomUUID(), "VIP 3230", "rtsp://cam", CameraStatus.INATIVA, "[]",
-                Instant.now());
+                Instant.now(), UUID.randomUUID());
         when(cameraRepository.findById(cameraId)).thenReturn(Optional.of(camera));
 
         CameraValidationResult result = new ValidateCameraUseCaseImpl(cameraRepository).validate(cameraId);

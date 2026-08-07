@@ -5,6 +5,7 @@ import com.sentinel.cameramanagement.application.port.in.GetSiteUseCase;
 import com.sentinel.cameramanagement.application.port.in.ListCamerasBySiteUseCase;
 import com.sentinel.cameramanagement.application.port.in.ListSitesUseCase;
 import com.sentinel.cameramanagement.application.port.in.UpdateSiteUseCase;
+import com.sentinel.cameramanagement.infrastructure.config.AuthenticatedUser;
 import com.sentinel.cameramanagement.infrastructure.web.dto.CameraResponse;
 import com.sentinel.cameramanagement.infrastructure.web.dto.CreateSiteRequest;
 import com.sentinel.cameramanagement.infrastructure.web.dto.PagedResponse;
@@ -53,7 +54,8 @@ public class SiteController {
 
     @PostMapping
     public ResponseEntity<SiteResponse> create(@Valid @RequestBody CreateSiteRequest request) {
-        SiteResponse response = SiteResponse.from(createSiteUseCase.createSite(request.name(), request.address()));
+        SiteResponse response = SiteResponse.from(createSiteUseCase.createSite(
+                request.name(), request.address(), AuthenticatedUser.current().tenantId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

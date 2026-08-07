@@ -16,7 +16,7 @@ public interface UserRepositoryPort {
 
     User save(User user);
 
-    List<User> findAll(int page, int size);
+    List<User> findAllByTenant(UUID tenantId, int page, int size);
 
-    long count();
+    long countByTenant(UUID tenantId);
 }

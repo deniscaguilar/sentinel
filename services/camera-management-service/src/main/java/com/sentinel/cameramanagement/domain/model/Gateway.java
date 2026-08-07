@@ -9,5 +9,6 @@ public record Gateway(
         UUID siteId,
         String modelVersion,
         Instant lastSeenAt,
-        Set<UUID> cameraIds) {
+        Set<UUID> cameraIds,
+        UUID tenantId) {
 }

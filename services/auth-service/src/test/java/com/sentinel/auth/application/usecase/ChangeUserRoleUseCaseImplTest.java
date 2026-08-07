@@ -35,11 +35,12 @@ class ChangeUserRoleUseCaseImplTest {
 
     @Test
     void updatesRoleOfExistingUser() {
-        User user = new User(UUID.randomUUID(), "a@b.com", "hash", Role.VISUALIZADOR, true, Instant.now());
+        UUID tenantId = UUID.randomUUID();
+        User user = new User(UUID.randomUUID(), "a@b.com", "hash", Role.VISUALIZADOR, true, Instant.now(), tenantId);
         when(userRepository.findById(user.id())).thenReturn(Optional.of(user));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        User updated = changeUserRoleUseCase.changeRole(user.id(), Role.ADMIN);
+        User updated = changeUserRoleUseCase.changeRole(tenantId, user.id(), Role.ADMIN);
 
         assertThat(updated.role()).isEqualTo(Role.ADMIN);
     }
@@ -49,7 +50,17 @@ class ChangeUserRoleUseCaseImplTest {
         UUID unknownId = UUID.randomUUID();
         when(userRepository.findById(unknownId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> changeUserRoleUseCase.changeRole(unknownId, Role.ADMIN))
+        assertThatThrownBy(() -> changeUserRoleUseCase.changeRole(UUID.randomUUID(), unknownId, Role.ADMIN))
+                .isInstanceOf(UserNotFoundException.class);
+    }
+
+    @Test
+    void rejectsUserFromDifferentTenant() {
+        User user = new User(UUID.randomUUID(), "a@b.com", "hash", Role.VISUALIZADOR, true, Instant.now(),
+                UUID.randomUUID());
+        when(userRepository.findById(user.id())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> changeUserRoleUseCase.changeRole(UUID.randomUUID(), user.id(), Role.ADMIN))
                 .isInstanceOf(UserNotFoundException.class);
     }
 }

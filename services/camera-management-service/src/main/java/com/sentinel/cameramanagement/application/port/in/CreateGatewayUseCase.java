@@ -7,5 +7,5 @@ import java.util.UUID;
 
 public interface CreateGatewayUseCase {
 
-    Gateway createGateway(UUID siteId, String modelVersion, Set<UUID> cameraIds);
+    Gateway createGateway(UUID siteId, String modelVersion, Set<UUID> cameraIds, UUID tenantId);
 }

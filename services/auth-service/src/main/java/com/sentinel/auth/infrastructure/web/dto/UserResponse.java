@@ -11,9 +11,11 @@ public record UserResponse(
         String email,
         Role role,
         boolean active,
-        Instant createdAt) {
+        Instant createdAt,
+        UUID tenantId) {
 
     public static UserResponse from(User user) {
-        return new UserResponse(user.id(), user.email(), user.role(), user.active(), user.createdAt());
+        return new UserResponse(
+                user.id(), user.email(), user.role(), user.active(), user.createdAt(), user.tenantId());
     }
 }

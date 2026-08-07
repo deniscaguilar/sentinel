@@ -19,7 +19,7 @@ public class UpdateSiteUseCaseImpl implements UpdateSiteUseCase {
     @Override
     public Site updateSite(UUID siteId, String name, String address, SiteStatus status) {
         Site existing = siteRepository.findById(siteId).orElseThrow(() -> new SiteNotFoundException(siteId));
-        Site updated = new Site(existing.id(), name, address, status, existing.createdAt());
+        Site updated = new Site(existing.id(), name, address, status, existing.createdAt(), existing.tenantId());
         return siteRepository.save(updated);
     }
 }

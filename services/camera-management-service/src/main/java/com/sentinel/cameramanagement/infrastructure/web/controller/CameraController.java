@@ -6,6 +6,7 @@ import com.sentinel.cameramanagement.application.port.in.ListCameraStatusHistory
 import com.sentinel.cameramanagement.application.port.in.UpdateCameraStatusUseCase;
 import com.sentinel.cameramanagement.application.port.in.UpdateCameraUseCase;
 import com.sentinel.cameramanagement.application.port.in.ValidateCameraUseCase;
+import com.sentinel.cameramanagement.infrastructure.config.AuthenticatedUser;
 import com.sentinel.cameramanagement.infrastructure.web.dto.CameraResponse;
 import com.sentinel.cameramanagement.infrastructure.web.dto.CameraStatusChangeResponse;
 import com.sentinel.cameramanagement.infrastructure.web.dto.CameraValidationResponse;
@@ -61,7 +62,8 @@ public class CameraController {
     @PostMapping
     public ResponseEntity<CameraResponse> create(@Valid @RequestBody CreateCameraRequest request) {
         CameraResponse response = CameraResponse.from(createCameraUseCase.createCamera(
-                request.siteId(), request.model(), request.rtspUrl(), request.zones()));
+                request.siteId(), request.model(), request.rtspUrl(), request.zones(),
+                AuthenticatedUser.current().tenantId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

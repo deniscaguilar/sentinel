@@ -31,21 +31,22 @@ public class CreateGatewayUseCaseImpl implements CreateGatewayUseCase {
     }
 
     @Override
-    public Gateway createGateway(UUID siteId, String modelVersion, Set<UUID> cameraIds) {
-        if (!siteRepository.existsById(siteId)) {
-            throw new SiteNotFoundException(siteId);
-        }
-        validateCamerasExist(cameraIds);
+    public Gateway createGateway(UUID siteId, String modelVersion, Set<UUID> cameraIds, UUID tenantId) {
+        siteRepository.findById(siteId)
+                .filter(site -> site.tenantId().equals(tenantId))
+                .orElseThrow(() -> new SiteNotFoundException(siteId));
+        validateCamerasBelongToTenant(cameraIds, tenantId);
 
-        Gateway gateway = new Gateway(UUID.randomUUID(), siteId, modelVersion, clock.instant(), Set.copyOf(cameraIds));
+        Gateway gateway = new Gateway(
+                UUID.randomUUID(), siteId, modelVersion, clock.instant(), Set.copyOf(cameraIds), tenantId);
         return gatewayRepository.save(gateway);
     }
 
-    private void validateCamerasExist(Set<UUID> cameraIds) {
+    private void validateCamerasBelongToTenant(Set<UUID> cameraIds, UUID tenantId) {
         for (UUID cameraId : cameraIds) {
-            if (!cameraRepository.existsById(cameraId)) {
-                throw new CameraNotFoundException(cameraId);
-            }
+            cameraRepository.findById(cameraId)
+                    .filter(camera -> camera.tenantId().equals(tenantId))
+                    .orElseThrow(() -> new CameraNotFoundException(cameraId));
         }
     }
 }

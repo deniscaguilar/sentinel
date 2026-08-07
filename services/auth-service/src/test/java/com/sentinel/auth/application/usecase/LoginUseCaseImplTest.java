@@ -53,7 +53,8 @@ class LoginUseCaseImplTest {
         AuthTokenFactory authTokenFactory = new AuthTokenFactory(
                 tokenIssuer, refreshTokenRepository, Duration.ofDays(7), clock);
         loginUseCase = new LoginUseCaseImpl(userRepository, passwordHasher, authTokenFactory);
-        activeUser = new User(UUID.randomUUID(), "admin@sentinel.local", "hashed", Role.ADMIN, true, NOW);
+        activeUser = new User(UUID.randomUUID(), "admin@sentinel.local", "hashed", Role.ADMIN, true, NOW,
+                UUID.randomUUID());
     }
 
     @Test
@@ -91,7 +92,8 @@ class LoginUseCaseImplTest {
 
     @Test
     void rejectsInactiveUserEvenWithCorrectPassword() {
-        User inactiveUser = new User(UUID.randomUUID(), "inactive@sentinel.local", "hashed", Role.OPERADOR, false, NOW);
+        User inactiveUser = new User(UUID.randomUUID(), "inactive@sentinel.local", "hashed", Role.OPERADOR, false, NOW,
+                UUID.randomUUID());
         when(userRepository.findByEmail(inactiveUser.email())).thenReturn(Optional.of(inactiveUser));
 
         assertThatThrownBy(() -> loginUseCase.login(inactiveUser.email(), "correct-password"))
