@@ -12,10 +12,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 /**
  * Alertas referem-se a incidentes sobre pessoas (mesma razão de negócio do
  * media-service/correlation-enrichment-service para exigir autenticação em
- * toda a API). Leitura (RF04, GET /api/v1/alerts): qualquer role autenticada.
- * Reconhecimento (RF05, PATCH .../acknowledge) e cadastro de regra (RF02,
- * POST /api/v1/notification-rules): ADMIN/OPERADOR, mesmo critério de
- * "escrita" usado nos demais serviços.
+ * toda a API). Leitura (RF04, GET /api/v1/alerts; GET /api/v1/notification-rules):
+ * qualquer role autenticada. Reconhecimento (RF05, PATCH .../acknowledge) e
+ * cadastro de regra (RF02, POST /api/v1/notification-rules): ADMIN/OPERADOR,
+ * mesmo critério de "escrita" usado nos demais serviços.
  */
 @Configuration
 public class SecurityConfig {
@@ -38,6 +38,7 @@ public class SecurityConfig {
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/alerts/**").hasAnyRole(READ_ROLES)
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/alerts/**").hasAnyRole(WRITE_ROLES)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/notification-rules").hasAnyRole(READ_ROLES)
                         .requestMatchers(HttpMethod.POST, "/api/v1/notification-rules").hasAnyRole(WRITE_ROLES)
                         .anyRequest().authenticated())
                 .addFilterBefore(

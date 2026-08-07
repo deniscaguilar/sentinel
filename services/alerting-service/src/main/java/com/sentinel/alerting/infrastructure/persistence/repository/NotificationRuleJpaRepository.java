@@ -10,4 +10,6 @@ import java.util.UUID;
 interface NotificationRuleJpaRepository extends JpaRepository<NotificationRuleEntity, UUID> {
 
     List<NotificationRuleEntity> findBySiteIdAndIncidentType(UUID siteId, String incidentType);
+
+    List<NotificationRuleEntity> findBySiteId(UUID siteId);
 }

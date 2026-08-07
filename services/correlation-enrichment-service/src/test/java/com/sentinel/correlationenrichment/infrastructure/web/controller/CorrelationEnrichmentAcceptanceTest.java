@@ -3,6 +3,7 @@ package com.sentinel.correlationenrichment.infrastructure.web.controller;
 import com.sentinel.correlationenrichment.infrastructure.web.dto.IncidentDetailResponse;
 import com.sentinel.correlationenrichment.infrastructure.web.dto.IncidentResponse;
 import com.sentinel.correlationenrichment.infrastructure.web.dto.PagedResponse;
+import com.sentinel.correlationenrichment.infrastructure.web.dto.RuleConfigResponse;
 
 import io.jsonwebtoken.Jwts;
 
@@ -164,6 +165,14 @@ class CorrelationEnrichmentAcceptanceTest {
 
         patchRule("person.loitering", 30, 1, "duration_seconds", 10.0);
 
+        List<RuleConfigResponse> rules = listRules();
+        assertThat(rules).hasSize(6);
+        RuleConfigResponse patched = rules.stream()
+                .filter(r -> r.eventType().equals("person.loitering"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(patched.metadataMinValue()).isEqualTo(10.0);
+
         UUID cameraAfterPatch = UUID.randomUUID();
         sendEvent("person.loitering", siteId, cameraAfterPatch, Instant.now(), "duration_seconds", 15);
 
@@ -233,6 +242,14 @@ class CorrelationEnrichmentAcceptanceTest {
         ResponseEntity<String> response = restTemplate.exchange(
                 "/api/v1/rules/" + eventType, HttpMethod.PATCH, new HttpEntity<>(body, headers), String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    private List<RuleConfigResponse> listRules() {
+        HttpEntity<Void> request = authenticatedRequest();
+        ResponseEntity<List<RuleConfigResponse>> response = restTemplate.exchange(
+                "/api/v1/rules", HttpMethod.GET, request, new ParameterizedTypeReference<List<RuleConfigResponse>>() {
+                });
+        return response.getBody();
     }
 
     private HttpEntity<Void> authenticatedRequest() {

@@ -3,6 +3,7 @@ package com.sentinel.correlationenrichment.infrastructure.config;
 import com.sentinel.correlationenrichment.application.port.in.CloseStaleIncidentsUseCase;
 import com.sentinel.correlationenrichment.application.port.in.FindIncidentUseCase;
 import com.sentinel.correlationenrichment.application.port.in.ListIncidentsUseCase;
+import com.sentinel.correlationenrichment.application.port.in.ListRuleConfigsUseCase;
 import com.sentinel.correlationenrichment.application.port.in.ProcessValidatedEventUseCase;
 import com.sentinel.correlationenrichment.application.port.in.UpdateRuleConfigUseCase;
 import com.sentinel.correlationenrichment.application.port.out.IncidentAlertPublisherPort;
@@ -11,6 +12,7 @@ import com.sentinel.correlationenrichment.application.port.out.RuleConfigReposit
 import com.sentinel.correlationenrichment.application.usecase.CloseStaleIncidentsUseCaseImpl;
 import com.sentinel.correlationenrichment.application.usecase.FindIncidentUseCaseImpl;
 import com.sentinel.correlationenrichment.application.usecase.ListIncidentsUseCaseImpl;
+import com.sentinel.correlationenrichment.application.usecase.ListRuleConfigsUseCaseImpl;
 import com.sentinel.correlationenrichment.application.usecase.ProcessValidatedEventUseCaseImpl;
 import com.sentinel.correlationenrichment.application.usecase.UpdateRuleConfigUseCaseImpl;
 
@@ -54,6 +56,11 @@ public class UseCaseConfig {
     @Bean
     public UpdateRuleConfigUseCase updateRuleConfigUseCase(RuleConfigRepositoryPort ruleConfigRepository) {
         return new UpdateRuleConfigUseCaseImpl(ruleConfigRepository);
+    }
+
+    @Bean
+    public ListRuleConfigsUseCase listRuleConfigsUseCase(RuleConfigRepositoryPort ruleConfigRepository) {
+        return new ListRuleConfigsUseCaseImpl(ruleConfigRepository);
     }
 
     @Bean

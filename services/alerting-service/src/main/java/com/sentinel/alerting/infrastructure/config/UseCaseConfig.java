@@ -3,6 +3,7 @@ package com.sentinel.alerting.infrastructure.config;
 import com.sentinel.alerting.application.port.in.AcknowledgeAlertUseCase;
 import com.sentinel.alerting.application.port.in.CreateNotificationRuleUseCase;
 import com.sentinel.alerting.application.port.in.ListAlertsUseCase;
+import com.sentinel.alerting.application.port.in.ListNotificationRulesUseCase;
 import com.sentinel.alerting.application.port.in.ProcessIncidentUseCase;
 import com.sentinel.alerting.application.port.out.AlertDeadLetterPublisherPort;
 import com.sentinel.alerting.application.port.out.AlertRepositoryPort;
@@ -11,6 +12,7 @@ import com.sentinel.alerting.application.port.out.NotificationSenderPort;
 import com.sentinel.alerting.application.usecase.AcknowledgeAlertUseCaseImpl;
 import com.sentinel.alerting.application.usecase.CreateNotificationRuleUseCaseImpl;
 import com.sentinel.alerting.application.usecase.ListAlertsUseCaseImpl;
+import com.sentinel.alerting.application.usecase.ListNotificationRulesUseCaseImpl;
 import com.sentinel.alerting.application.usecase.ProcessIncidentUseCaseImpl;
 import com.sentinel.alerting.application.usecase.RetryPolicy;
 import com.sentinel.alerting.application.usecase.Sleeper;
@@ -66,5 +68,10 @@ public class UseCaseConfig {
     @Bean
     public CreateNotificationRuleUseCase createNotificationRuleUseCase(NotificationRuleRepositoryPort ruleRepository) {
         return new CreateNotificationRuleUseCaseImpl(ruleRepository);
+    }
+
+    @Bean
+    public ListNotificationRulesUseCase listNotificationRulesUseCase(NotificationRuleRepositoryPort ruleRepository) {
+        return new ListNotificationRulesUseCaseImpl(ruleRepository);
     }
 }

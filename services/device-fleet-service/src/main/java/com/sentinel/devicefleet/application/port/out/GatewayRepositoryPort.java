@@ -19,6 +19,9 @@ public interface GatewayRepositoryPort {
     /** RNF01: usado pela reconciliação periódica (RF03/RF05) — uma varredura indexada, não N consultas. */
     List<Gateway> findAll();
 
-    /** RF03: agregação no banco, não em memória — necessário para permanecer O(1) em latência até 20.000 gateways. */
-    Map<GatewayStatus, Long> countByStatus();
+    /**
+     * RF03: agregação no banco, não em memória — necessário para permanecer O(1) em
+     * latência até 20.000 gateways. {@code siteId == null} agrega todos os sites.
+     */
+    Map<GatewayStatus, Long> countByStatus(UUID siteId);
 }

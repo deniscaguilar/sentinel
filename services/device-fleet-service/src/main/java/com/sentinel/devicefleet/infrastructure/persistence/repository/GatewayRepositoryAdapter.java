@@ -43,9 +43,9 @@ class GatewayRepositoryAdapter implements GatewayRepositoryPort {
     }
 
     @Override
-    public Map<GatewayStatus, Long> countByStatus() {
+    public Map<GatewayStatus, Long> countByStatus(UUID siteId) {
         Map<GatewayStatus, Long> counts = new EnumMap<>(GatewayStatus.class);
-        for (GatewayJpaRepository.StatusCountProjection projection : jpaRepository.countGroupedByStatus()) {
+        for (GatewayJpaRepository.StatusCountProjection projection : jpaRepository.countGroupedByStatus(siteId)) {
             counts.put(projection.getStatus(), projection.getTotal());
         }
         return counts;

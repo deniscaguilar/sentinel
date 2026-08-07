@@ -1,7 +1,9 @@
 package com.sentinel.devicefleet.application.port.in;
 
-/** RF03: status agregado da frota. */
+import java.util.UUID;
+
+/** RF03: status agregado da frota, opcionalmente restrito a um site (siteId == null: todos os sites). */
 public interface GetFleetStatusUseCase {
 
-    FleetStatus getFleetStatus();
+    FleetStatus getFleetStatus(UUID siteId);
 }

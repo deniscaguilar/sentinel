@@ -29,6 +29,11 @@ class NotificationRuleRepositoryAdapter implements NotificationRuleRepositoryPor
         return jpaRepository.findBySiteIdAndIncidentType(siteId, incidentType).stream().map(this::toDomain).toList();
     }
 
+    @Override
+    public List<NotificationRule> findBySiteId(UUID siteId) {
+        return jpaRepository.findBySiteId(siteId).stream().map(this::toDomain).toList();
+    }
+
     private NotificationRuleEntity toEntity(NotificationRule rule) {
         return new NotificationRuleEntity(
                 rule.id(), rule.siteId(), rule.incidentType(), rule.channel(), rule.recipients().toArray(new String[0]));

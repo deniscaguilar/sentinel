@@ -8,6 +8,7 @@ import com.sentinel.devicefleet.infrastructure.web.dto.GatewayTelemetryResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -26,9 +27,10 @@ public class FleetController {
         this.getGatewayTelemetryUseCase = getGatewayTelemetryUseCase;
     }
 
+    /** {@code site_id} ausente agrega todos os sites — o dashboard sempre passa o site selecionado. */
     @GetMapping("/status")
-    public FleetStatusResponse status() {
-        return FleetStatusResponse.from(getFleetStatusUseCase.getFleetStatus());
+    public FleetStatusResponse status(@RequestParam(name = "site_id", required = false) UUID siteId) {
+        return FleetStatusResponse.from(getFleetStatusUseCase.getFleetStatus(siteId));
     }
 
     @GetMapping("/gateways/{gatewayId}/telemetry")

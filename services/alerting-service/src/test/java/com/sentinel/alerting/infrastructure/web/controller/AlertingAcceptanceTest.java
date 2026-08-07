@@ -43,6 +43,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -127,6 +128,19 @@ class AlertingAcceptanceTest {
             assertThat(alerts.content().get(0).status()).isEqualTo("SENT");
             assertThat(alerts.content().get(0).recipient()).isEqualTo(recipient);
         });
+    }
+
+    @Test
+    void regraCadastradaApareceNaListagemPorSite() {
+        UUID siteId = UUID.randomUUID();
+        String recipient = "ops-" + UUID.randomUUID() + "@example.com";
+        createRule(siteId, "queue.detected", recipient);
+
+        List<NotificationRuleResponse> rules = listNotificationRules(siteId);
+
+        assertThat(rules).hasSize(1);
+        assertThat(rules.get(0).incidentType()).isEqualTo("queue.detected");
+        assertThat(rules.get(0).recipients()).containsExactly(recipient);
     }
 
     @Test
@@ -217,6 +231,16 @@ class AlertingAcceptanceTest {
         ResponseEntity<PagedResponse<AlertResponse>> response = restTemplate.exchange(
                 "/api/v1/alerts?site_id=" + siteId, HttpMethod.GET, new HttpEntity<>(headers),
                 new ParameterizedTypeReference<PagedResponse<AlertResponse>>() {
+                });
+        return response.getBody();
+    }
+
+    private List<NotificationRuleResponse> listNotificationRules(UUID siteId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token());
+        ResponseEntity<List<NotificationRuleResponse>> response = restTemplate.exchange(
+                "/api/v1/notification-rules?site_id=" + siteId, HttpMethod.GET, new HttpEntity<>(headers),
+                new ParameterizedTypeReference<List<NotificationRuleResponse>>() {
                 });
         return response.getBody();
     }

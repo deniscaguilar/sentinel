@@ -37,6 +37,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/incidents/**").hasAnyRole(READ_ROLES)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/rules/**").hasAnyRole(READ_ROLES)
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/rules/**").hasAnyRole(WRITE_ROLES)
                         .anyRequest().authenticated())
                 .addFilterBefore(
