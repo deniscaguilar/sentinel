@@ -1,10 +1,27 @@
 name: Deploy (ECS Fargate)
 
-# ESQUELETO — NÃO ativar em push automático ainda. A infraestrutura AWS
-# (cluster ECS, serviços, repositórios ECR, role de OIDC) não existe neste
-# piloto ainda; este workflow só builda quando disparado manualmente
-# (workflow_dispatch) e vai falhar até os itens abaixo serem provisionados e
-# as variáveis/secrets do repositório configuradas.
+# Provisiona/atualiza toda a infraestrutura AWS (infra/terraform/platform —
+# VPC, RDS, ECS, ALB, SQS, S3, IAM, regras do IoT Core, etc., ver README.md
+# daquele módulo) via `terraform apply` a cada execução, e em seguida builda
+# e implanta a imagem de cada serviço que mudou. `terraform apply` é
+# idempotente — rodar sempre é seguro: se a infra já está no estado
+# correto, não muda nada; se for a primeira vez (ou algo mudou),
+# provisiona/ajusta antes do deploy de código prosseguir. Não existe um
+# "modo só deploy sem checar infra" separado — checar e aplicar são a
+# mesma operação.
+#
+# Dois jeitos de disparar:
+#   - push na main (automático): builda/implanta só os serviços cujo
+#     diretório services/<nome>/ mudou no push (path-filtering, mesma
+#     técnica do ci.yml). Um push que só mexe em infra/terraform/platform/
+#     (sem mudar nenhum services/**) roda o terraform apply mas não builda
+#     nenhuma imagem — não há código novo para implantar.
+#   - workflow_dispatch (manual): você escolhe um serviço específico, ou
+#     "all" para implantar os 10 de uma vez (9 serviços Java + dashboard —
+#     útil no bootstrap inicial: a primeira vez que este workflow roda, os
+#     repositórios ECR estão vazios e nenhum push anterior gerou uma imagem
+#     — rode uma vez com "all" para popular todos antes de esperar que
+#     pushes incrementais bastem).
 #
 # Pré-requisitos antes do primeiro run real:
 #
@@ -12,31 +29,38 @@ name: Deploy (ECS Fargate)
 #    (um por conta, não por repo) — ver
 #    https://docs.github.com/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services
 # 2. Uma IAM Role assumível por esse provider, com trust policy restrita a
-#    este repositório (ex.: `repo:<org>/sentinel:environment:production`) e
-#    permissões de ecr:* (push) e ecs:UpdateService/DescribeServices no
-#    cluster do piloto — sem chaves de longa duração.
-# 3. Um repositório ECR por serviço Java (ex.: `sentinel/auth-service`).
-# 4. Um cluster ECS Fargate com um serviço por microsserviço já criado
-#    (task definition inicial pode ser manual/console) — este workflow
-#    assume que o serviço/task definition já existem e só atualiza a imagem.
-# 5. Configurar em Settings > Environments > production (ou Settings >
-#    Secrets and variables > Actions, se não usar Environments):
+#    este repositório (ex.: `repo:<org>/sentinel:environment:production`).
+#    Permissões amplas, já que o workflow roda `terraform apply` de
+#    verdade: EC2 (VPC/subnets/SGs), ECS, ECR, RDS, S3, SQS, IAM
+#    (CreateRole/PutRolePolicy/AttachRolePolicy/PassRole — a role de deploy
+#    precisa poder criar/gerenciar as outras roles que o Terraform
+#    provisiona), EFS, ElasticLoadBalancing, IoT, Glue, Athena, Logs,
+#    ServiceDiscovery, SecretsManager. Sem chaves de longa duração.
+# 3. infra/terraform/bootstrap aplicado uma única vez (fora deste workflow,
+#    localmente — ver README.md daquele módulo) para criar o bucket S3 de
+#    state remoto.
+# 4. Configurar em Settings > Environments > production:
 #      vars.AWS_REGION            ex.: us-east-1
 #      vars.AWS_DEPLOY_ROLE_ARN   arn:aws:iam::<conta>:role/sentinel-gha-deploy
-#      vars.ECR_REGISTRY          <conta>.dkr.ecr.<region>.amazonaws.com
-#      vars.ECS_CLUSTER_NAME      nome do cluster do piloto
+#      vars.TF_STATE_BUCKET       output "state_bucket_name" do bootstrap
 #
 # O edge-agent não entra aqui — roda no gateway físico, não em ECS (ver
 # docker-compose.yml e specs/01-edge-agent-spec.md).
 
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'services/**'
+      - 'infra/terraform/platform/**'
   workflow_dispatch:
     inputs:
       service:
-        description: Serviço a implantar
+        description: Serviço a implantar (ou "all" para os 10 de uma vez)
         required: true
         type: choice
         options:
+          - all
           - auth-service
           - camera-management-service
           - event-ingestion-service
@@ -46,19 +70,112 @@ on:
           - device-fleet-service
           - analytics-api-service
           - audit-compliance-service
+          - dashboard
 
 permissions:
   contents: read
   id-token: write # obrigatório para o OIDC do aws-actions/configure-aws-credentials
 
+# Grupo único (não por serviço): todo run roda terraform apply contra o
+# MESMO state compartilhado (infra/terraform/platform) — dois applies
+# concorrentes contra o mesmo state, mesmo com locking nativo do backend S3,
+# só serializariam com espera; mais simples serializar aqui de uma vez. Um
+# push seguido de outro antes do primeiro terminar espera na fila (não
+# cancela) — cancelar no meio de um terraform apply é sempre arriscado.
 concurrency:
-  group: deploy-${{ inputs.service }}
+  group: deploy
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.compute.outputs.services }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: filter
+        if: github.event_name == 'push'
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            auth-service: 'services/auth-service/**'
+            camera-management-service: 'services/camera-management-service/**'
+            event-ingestion-service: 'services/event-ingestion-service/**'
+            media-service: 'services/media-service/**'
+            correlation-enrichment-service: 'services/correlation-enrichment-service/**'
+            alerting-service: 'services/alerting-service/**'
+            device-fleet-service: 'services/device-fleet-service/**'
+            analytics-api-service: 'services/analytics-api-service/**'
+            audit-compliance-service: 'services/audit-compliance-service/**'
+            dashboard: 'services/dashboard/**'
+
+      - id: compute
+        env:
+          PUSH_CHANGES: ${{ steps.filter.outputs.changes }}
+          ALL_SERVICES: >-
+            ["auth-service","camera-management-service","event-ingestion-service",
+            "media-service","correlation-enrichment-service","alerting-service",
+            "device-fleet-service","analytics-api-service","audit-compliance-service",
+            "dashboard"]
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.service }}" = "all" ]; then
+              services="$ALL_SERVICES"
+            else
+              services='["${{ inputs.service }}"]'
+            fi
+          else
+            services="${PUSH_CHANGES:-[]}"
+          fi
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+
+  terraform-apply:
     runs-on: ubuntu-latest
     environment: production
+    outputs:
+      ecs_cluster_name: ${{ steps.tf-outputs.outputs.ecs_cluster_name }}
+      ecr_repository_urls: ${{ steps.tf-outputs.outputs.ecr_repository_urls }}
+    defaults:
+      run:
+        working-directory: infra/terraform/platform
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~> 1.15"
+
+      - name: terraform init
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="region=${{ vars.AWS_REGION }}"
+
+      - name: terraform apply
+        run: terraform apply -auto-approve -var="aws_region=${{ vars.AWS_REGION }}"
+
+      - id: tf-outputs
+        run: |
+          {
+            echo "ecs_cluster_name=$(terraform output -raw ecs_cluster_name)"
+            echo "ecr_repository_urls=$(terraform output -json ecr_repository_urls | jq -c .)"
+          } >> "$GITHUB_OUTPUT"
+
+  build-and-deploy:
+    needs: [ changes, terraform-apply ]
+    if: needs.changes.outputs.services != '[]'
+    runs-on: ubuntu-latest
+    environment: production
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -68,28 +185,33 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
 
       - uses: aws-actions/amazon-ecr-login@v2
-        id: ecr-login
 
       - uses: docker/setup-buildx-action@v4
 
+      - id: ecr-url
+        run: |
+          echo "url=${{ fromJSON(needs.terraform-apply.outputs.ecr_repository_urls)[matrix.service] }}" >> "$GITHUB_OUTPUT"
+
       - uses: docker/build-push-action@v7
         with:
-          context: services/${{ inputs.service }}
+          context: services/${{ matrix.service }}
           push: true
           tags: |
-            ${{ vars.ECR_REGISTRY }}/sentinel/${{ inputs.service }}:${{ github.sha }}
-            ${{ vars.ECR_REGISTRY }}/sentinel/${{ inputs.service }}:latest
-          cache-from: type=gha,scope=${{ inputs.service }}
-          cache-to: type=gha,mode=max,scope=${{ inputs.service }}
+            ${{ steps.ecr-url.outputs.url }}:${{ github.sha }}
+            ${{ steps.ecr-url.outputs.url }}:latest
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
-      # Assume que o ECS service já existe e sua task definition já aponta
-      # para a tag ":latest" do ECR — força um novo deployment para puxar a
-      # imagem recém publicada. Não versiona task definition como código
-      # nesta fase (piloto, 1 task por serviço, sem blue/green) — revisitar
-      # se/quando a expansão pedir rollout controlado por task-def.
+      # A task definition já existe (criada pelo terraform apply do job
+      # anterior) e já aponta para ":latest" do ECR (ver
+      # infra/terraform/platform/variables.tf, var.image_tag) — força um
+      # novo deployment para puxar a imagem recém publicada. Não versiona
+      # task definition como código de deploy separado nesta fase (piloto, 1
+      # task por serviço, sem blue/green) — revisitar se/quando a expansão
+      # pedir rollout controlado por task-def.
       - name: Forçar novo deployment no ECS
         run: |
           aws ecs update-service \
-            --cluster "${{ vars.ECS_CLUSTER_NAME }}" \
-            --service "${{ inputs.service }}" \
+            --cluster "${{ needs.terraform-apply.outputs.ecs_cluster_name }}" \
+            --service "${{ matrix.service }}" \
             --force-new-deployment

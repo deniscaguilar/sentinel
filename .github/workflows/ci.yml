@@ -1,7 +1,8 @@
 name: CI
 
-# Build + test de todos os serviços do monorepo. Não faz deploy (ver
-# deploy.yml, ainda desabilitado até a infraestrutura AWS existir).
+# Build + test de todos os serviços do monorepo, e fmt/validate da IaC
+# (infra/terraform/**). Não faz deploy nem aplica infra de verdade (ver
+# deploy.yml — só dispara manualmente, terraform apply real acontece lá).
 # Usa path-filtering (dorny/paths-filter) para só compilar/testar/buildar os
 # serviços que mudaram em cada push/PR — evita gastar minutos de Actions
 # recompilando os 9 serviços Java a cada commit num monorepo.
@@ -22,7 +23,9 @@ jobs:
     outputs:
       java_services: ${{ steps.compute.outputs.java_services }}
       edge_agent: ${{ steps.filter-edge.outputs.edge-agent }}
+      dashboard: ${{ steps.filter-dashboard.outputs.dashboard }}
       docker_targets: ${{ steps.compute.outputs.docker_targets }}
+      terraform: ${{ steps.compute.outputs.terraform }}
     steps:
       - uses: actions/checkout@v7
 
@@ -46,35 +49,60 @@ jobs:
           filters: |
             edge-agent: 'services/edge-agent/**'
 
+      - id: filter-dashboard
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            dashboard: 'services/dashboard/**'
+
+      - id: filter-terraform
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            bootstrap: 'infra/terraform/bootstrap/**'
+            github-oidc: 'infra/terraform/github-oidc/**'
+            platform: 'infra/terraform/platform/**'
+
       # workflow_dispatch não tem um diff natural pra comparar (não é push
       # nem pull_request) — nesse caso roda tudo, em vez de nada.
       - id: compute
         env:
           JAVA_CHANGES: ${{ steps.filter-java.outputs.changes }}
           EDGE_CHANGED: ${{ steps.filter-edge.outputs.edge-agent }}
+          DASHBOARD_CHANGED: ${{ steps.filter-dashboard.outputs.dashboard }}
+          TERRAFORM_CHANGES: ${{ steps.filter-terraform.outputs.changes }}
           ALL_JAVA: >-
             ["auth-service","camera-management-service","event-ingestion-service",
             "media-service","correlation-enrichment-service","alerting-service",
             "device-fleet-service","analytics-api-service","audit-compliance-service"]
+          ALL_TERRAFORM: '["bootstrap","github-oidc","platform"]'
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             java_services="$ALL_JAVA"
             edge_changed=true
+            dashboard_changed=true
+            terraform_targets="$ALL_TERRAFORM"
           else
             java_services="$JAVA_CHANGES"
             edge_changed="$EDGE_CHANGED"
+            dashboard_changed="$DASHBOARD_CHANGED"
+            terraform_targets="$TERRAFORM_CHANGES"
           fi
 
           docker_targets=$(python3 -c "
           import json
           java = json.loads('''$java_services''')
           edge_changed = '$edge_changed' == 'true'
-          targets = list(java) + (['edge-agent'] if edge_changed else [])
+          dashboard_changed = '$dashboard_changed' == 'true'
+          targets = list(java) + (['edge-agent'] if edge_changed else []) + (['dashboard'] if dashboard_changed else [])
           print(json.dumps(targets))
           ")
 
-          echo "java_services=$java_services" >> "$GITHUB_OUTPUT"
-          echo "docker_targets=$docker_targets" >> "$GITHUB_OUTPUT"
+          {
+            echo "java_services=$java_services"
+            echo "docker_targets=$docker_targets"
+            echo "terraform=$terraform_targets"
+          } >> "$GITHUB_OUTPUT"
 
   test-java:
     needs: changes
@@ -130,6 +158,29 @@ jobs:
       - run: uv run mypy src tests
       - run: uv run pytest
 
+  test-dashboard:
+    needs: changes
+    if: needs.changes.outputs.dashboard == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/dashboard
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: services/dashboard/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      # `next build` já roda o type-check completo (RF/RNF do spec 11 não têm
+      # suíte de testes automatizados ainda — telas validadas manualmente via
+      # curl com sessão real contra o stack local, ver specs/progress.md).
+      - run: npm run build
+
   docker-build:
     needs: changes
     if: needs.changes.outputs.docker_targets != '[]'
@@ -152,3 +203,29 @@ jobs:
           tags: sentinel/${{ matrix.service }}:ci
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  terraform-validate:
+    needs: changes
+    if: needs.changes.outputs.terraform != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.changes.outputs.terraform) }}
+    defaults:
+      run:
+        working-directory: infra/terraform/${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~> 1.15"
+
+      - run: terraform fmt -check -diff
+
+      # Sem credenciais AWS reais aqui — só valida sintaxe/schema (mesmo
+      # nivel de checagem que rodamos localmente antes do primeiro commit
+      # desta IaC). O terraform apply de verdade acontece em deploy.yml.
+      - run: terraform init -backend=false
+      - run: terraform validate
